@@ -16,7 +16,7 @@
 
         <div class="tools-grid">
     {{ range .Pages }}
-    <article class="tool-card" onclick="location.href='{{ .RelPermalink }}'">
+    <article class="tool-card" data-href="{{ .RelPermalink }}">
         <div class="card-main">
             {{ with .Params.tool_image }}
             <img class="card-thumb" src="{{ . | relURL }}" alt="" loading="lazy">

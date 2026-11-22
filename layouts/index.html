@@ -22,7 +22,7 @@
 
         <div class="posts-list">
             {{ range .Site.RegularPages.ByDate.Reverse | first 6 }}
-            <article class="post-item" onclick="location.href='{{ .RelPermalink }}'">
+            <article class="post-item" data-href="{{ .RelPermalink }}">
                 {{ with .Params.featuredImage }}
                 <img class="post-thumb" src="{{ . }}" alt="" loading="lazy">
                 {{ end }}

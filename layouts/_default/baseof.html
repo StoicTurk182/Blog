@@ -62,7 +62,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{{ block "title" . }}{{ if not .IsHome }}{{ .Title }} - {{ end }}{{ .Site.Title }}{{ end }}</title>
-        <script>(function(d,e){d[e]=d[e].replace("no-js","js");})(document.documentElement,"className");</script>
+        {{ with resources.Get "js/no-js.js" | minify | fingerprint }}<script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}"></script>{{ end }}
         <meta name="description" content="{{ if .IsHome }}{{ .Site.Params.description }}{{ else }}{{ .Description }}{{ end }}">
         {{- if .Site.Params.opengraph }}
                 {{ template "_internal/opengraph.html" . }}
@@ -139,18 +139,7 @@
 {{- partial "mathjax.html" . -}}
 
 
-<script>
-// Use pageshow to handle bfcache (back-button)
-window.addEventListener('pageshow', function() {
-    // We use a shorter, faster transition (200ms) 
-    // and 'cubic-bezier' for a "snappy" feel
-    document.body.style.transition = 'opacity 200ms cubic-bezier(0.23, 1, 0.32, 1)';
-    
-    requestAnimationFrame(() => {
-        document.body.style.opacity = '1';
-    });
-});
-</script>
+<!-- pageshow fade-in moved to assets/js/site.js -->
 
 
 
@@ -507,61 +496,8 @@ body {
 {{ end }}
 
 
-<!-- FINAL FIX: 10px Gap Compensation -->
-<!-- Add this before </body> in baseof.html -->
-
-<script>
-(function() {
-    // Move BODY up 10px to compensate for mystery gap
-    document.body.style.transform = 'translateY(-10px)';
-    
-    // Move container back down to preserve internal spacing
-    var container = document.querySelector('.container--outer');
-    if (container) {
-        container.style.transform = 'translateY(10px)';
-    }
-    
-    // Ensure no visual glitches
-    document.body.style.position = 'relative';
-    if (container) {
-        container.style.position = 'relative';
-    }
-})();
-
-
-</script>
-
-<!-- TOC anchor offset: keeps --header-offset equal to the sticky header height -->
-<script>
-(function () {
-    var header = document.querySelector('.header');
-    if (!header) return;
-    var root = document.documentElement;
-
-    function setOffset(height) {
-        root.style.setProperty('--header-offset', Math.ceil(height) + 'px');
-    }
-
-    // Measure once now
-    setOffset(header.getBoundingClientRect().height);
-
-    // Re-align if the page was opened with #heading in the URL
-    if (location.hash) {
-        var target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-        if (target) target.scrollIntoView();
-    }
-
-    // Track later size changes (window resize, nav wrap, text zoom)
-    if ('ResizeObserver' in window) {
-        new ResizeObserver(function (entries) {
-            var e = entries[0];
-            setOffset(e.borderBoxSize && e.borderBoxSize[0]
-                ? e.borderBoxSize[0].blockSize
-                : e.target.getBoundingClientRect().height);
-        }).observe(header);
-    }
-})();
-</script>
+<!-- Site behaviour: fade-in, 10px gap fix, TOC offset, clickable cards, category filter -->
+{{ with resources.Get "js/site.js" | minify | fingerprint }}<script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}"></script>{{ end }}
 
 
 

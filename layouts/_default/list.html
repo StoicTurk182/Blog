@@ -19,7 +19,7 @@
     {{ if .Site.Taxonomies.categories }}
     <div class="controls-right">
         <label for="category-filter" class="visually-hidden">Filter by category</label>
-        <select id="category-filter" class="category-filter" onchange="location = this.value;" title="Filter by category">
+        <select id="category-filter" class="category-filter" title="Filter by category">
             <option value="{{ .FirstSection.RelPermalink }}">All Categories</option>
             {{ range .Site.Taxonomies.categories.ByCount }}
             <option value="{{ .Page.RelPermalink }}" {{ if eq $.RelPermalink .Page.RelPermalink }}selected{{ end }}>
