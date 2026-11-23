@@ -1,0 +1,30 @@
+{{- /*
+  Sidebar widget: cloud provider status (AWS, Microsoft 365, Azure, Google Workspace, Cloudflare, GitHub).
+
+  The data is NOT fetched by Hugo. scripts/status-fetch.py runs on the VPS every 5 minutes and
+  writes public/status.json; assets/js/status-widget.js reads it in the visitor's browser.
+  Enable by adding "status" to [params.sidebar] widgets. Docs: DOCS/status-widget.md
+
+  Config (hugo.toml):
+    [params.statusWidget]
+      enabled      = true
+      source       = "status.json"   # path of the JSON file, relative to the site root
+      staleMinutes = 30              # flag the data as stale if older than this
+*/ -}}
+{{- $cfg := site.Params.statuswidget -}}
+{{- if and $cfg $cfg.enabled -}}
+{{- $css := resources.Get "css/status-widget.css" | minify | fingerprint -}}
+{{- $js := resources.Get "js/status-widget.js" | minify | fingerprint -}}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+<div class="widget-status widget" data-status-src="{{ ($cfg.source | default "status.json") | relURL }}" data-stale-minutes="{{ $cfg.staleminutes | default 30 }}">
+	<h4 class="widget__title">Service Status</h4>
+	<div class="widget__content">
+		<ul class="status-list" aria-live="polite">
+			<li class="status-msg">Checking&hellip;</li>
+		</ul>
+		<p class="status-meta"></p>
+		<noscript><p class="status-msg">Enable JavaScript to see live service status.</p></noscript>
+	</div>
+</div>
+<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
+{{- end -}}

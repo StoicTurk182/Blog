@@ -1,0 +1,101 @@
+/* Service status sidebar widget — loaded only by layouts/partials/widgets/status.html */
+.widget-status {
+    --status-ok: #1a7f37;
+    --status-maint: #0969da;
+    --status-warn: #b35900;
+    --status-down: #ff0000;
+    --status-unknown: #8a8f94;
+}
+
+.status-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.status-item {
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.status-item:last-child { border-bottom: none; }
+
+.status-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0;
+    color: inherit !important;
+    text-decoration: none !important;
+}
+
+a.status-row:hover .status-name { color: var(--status-down); }
+
+.status-dot {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--status-unknown);
+}
+
+.status-name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    transition: color 0.2s ease;
+}
+
+.status-state {
+    flex: none;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--status-unknown);
+}
+
+.status-detail {
+    display: block;
+    padding: 0 0 0.55rem calc(9px + 0.6rem);
+    margin-top: -0.25rem;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    color: #555;
+}
+
+/* Status colours */
+.status-item--operational .status-dot  { background: var(--status-ok); }
+.status-item--operational .status-state { color: var(--status-ok); }
+.status-item--maintenance .status-dot  { background: var(--status-maint); }
+.status-item--maintenance .status-state { color: var(--status-maint); }
+.status-item--degraded .status-dot     { background: var(--status-warn); }
+.status-item--degraded .status-state    { color: var(--status-warn); }
+.status-item--outage .status-dot       { background: var(--status-down); }
+.status-item--outage .status-state      { color: var(--status-down); }
+
+/* Draw attention to a live outage */
+.status-item--outage .status-dot { animation: status-pulse 2s ease-out infinite; }
+
+@keyframes status-pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.55); }
+    70%  { box-shadow: 0 0 0 6px rgba(255, 0, 0, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .status-item--outage .status-dot { animation: none; }
+}
+
+.status-msg {
+    padding: 0.55rem 0;
+    font-size: 0.85rem;
+    color: var(--status-unknown);
+}
+
+.status-meta {
+    margin-top: 0.5rem;
+    font-size: 0.72rem;
+    color: var(--status-unknown);
+}
+
+.status-meta--stale { color: var(--status-warn); }

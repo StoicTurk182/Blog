@@ -1,3 +1,6 @@
 public/
 hugo_stats.json
 resources/_gen/
+
+# Live data written on the VPS by scripts/status-fetch.py - never commit a copy
+static/status.json

@@ -34,7 +34,7 @@ copyright = "© 2025 Andrew Jones. All rights reserved."
     home = true
     single = false
     list = false
-    widgets = ["recent", "categories"]
+    widgets = ["status", "recent", "categories"]
 
   [params.social]
     youtube = "https://www.youtube.com/@saraf01"
@@ -49,6 +49,13 @@ copyright = "© 2025 Andrew Jones. All rights reserved."
     enabled = true
     count = 5
     homeOnly = false
+
+  # Service status sidebar widget (layouts/partials/widgets/status.html).
+  # Reads status.json, written every 5 min on the VPS by scripts/status-fetch.py
+  [params.statusWidget]
+    enabled = true
+    source = "status.json"
+    staleMinutes = 30
 
   [params.comments]
     utterances = true
