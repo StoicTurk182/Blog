@@ -64,6 +64,7 @@ curl -s https://blog.ajolnet.com/status.json | head -c 400; echo
 ```
 
 ### Optional: prove the script itself is fine
+---
 
 Run it on your PC. It needs **one argument**, the output file path; without it you only get the `usage:` line.
 
@@ -134,6 +135,7 @@ echo "== test";       for i in 1 2 3; do getent hosts www.githubstatus.com >/dev
 > `last` is not installed on this VPS, so the boots line uses `journalctl --list-boots` instead.
 
 ### How to read the output
+---
 
 **`/etc/resolv.conf`**
 
@@ -179,6 +181,7 @@ Tailscale only adds `~.` when **"Override local DNS"** is enabled in the tailnet
 Two parts: fix the tailnet setting (root cause, affects every Tailscale device), then stop the VPS depending on tailnet DNS for public names (so this can't take the widget down again).
 
 ### 5a. Check the Tailscale admin console (root cause)
+---
 
 1. Open https://login.tailscale.com/admin/dns
 2. Look at **Global nameservers** and **Override local DNS**.
@@ -188,6 +191,7 @@ Two parts: fix the tailnet setting (root cause, affects every Tailscale device),
 4. Note any change made there around the time the widget broke (2026-11-24 from about 08:20 UTC for this incident).
 
 ### 5b. Make the VPS use OVH DNS for public names, MagicDNS only for the tailnet
+---
 
 Run on vps-web:
 

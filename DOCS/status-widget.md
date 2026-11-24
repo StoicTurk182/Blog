@@ -129,6 +129,7 @@ This document explains how the feature works, how to maintain it, and how to reb
 `scripts/status-fetch.py`, about 240 lines. Requires Python 3.6 or newer (uses f-strings); tested on 3.13.1.
 
 ### 4.1 Settings
+---
 
 | Setting | Value | Purpose |
 |---|---|---|
@@ -140,6 +141,7 @@ This document explains how the feature works, how to maintain it, and how to reb
 | `SEVERITY` | dict | Ranks the five status values so `worst()` can pick the most serious |
 
 ### 4.2 Helpers
+---
 
 | Function | What it does |
 |---|---|
@@ -150,6 +152,7 @@ This document explains how the feature works, how to maintain it, and how to reb
 | `result(...)` | Builds one provider entry in the format from section 3, applying the 80-character summary limit and the 3-incident limit |
 
 ### 4.3 Providers
+---
 
 Each provider is one function that returns a `result(...)` entry. All feeds below were checked against the live endpoints on 2026-11-23.
 
@@ -213,6 +216,7 @@ Only `Available` and `Operational` have been seen so far. The other rows are wha
 | `SERVICE_INFORMATION` | degraded |
 
 ### 4.4 `PROVIDERS`
+---
 
 ```python
 PROVIDERS = [
@@ -225,6 +229,7 @@ PROVIDERS = [
 Each entry is `(id, display name, function)`. **The order here is the order in the widget.** The id and name are also used if the function fails (see 4.5).
 
 ### 4.5 `run()`: error isolation
+---
 
 Calls one provider function. If it raises anything (timeout, DNS failure, HTTP error, unexpected JSON), it:
 
@@ -234,6 +239,7 @@ Calls one provider function. If it raises anything (timeout, DNS failure, HTTP e
 So one broken feed never stops the others. Tested by pointing Cloudflare at a non-existent domain: the run still succeeded, Cloudflare showed `unknown`, and the other five were normal.
 
 ### 4.6 `main()`
+---
 
 1. Checks there is exactly one argument (the output path). If not, it prints usage and exits with code `2`.
 2. Fetches all providers **in parallel** (`ThreadPoolExecutor`, one thread per provider), so a run takes about as long as the slowest feed rather than the sum of all of them.
@@ -247,6 +253,7 @@ So one broken feed never stops the others. Tested by pointing Cloudflare at a no
 ---
 
 ### 5.1 Partial: `layouts/partials/widgets/status.html`
+---
 
 Mainroad's sidebar renders every name in `[params.sidebar] widgets` as `layouts/partials/widgets/<name>.html`, so the widget is enabled by adding `"status"` to that list. The partial:
 
@@ -256,6 +263,7 @@ Mainroad's sidebar renders every name in `[params.sidebar] widgets` as `layouts/
 - passes settings to the JS as attributes: `data-status-src` (from `source`, run through `relURL` → `/status.json`) and `data-stale-minutes`
 
 ### 5.2 Script: `assets/js/status-widget.js`
+---
 
 1. Finds `.widget-status`. If the browser has no `fetch`, it shows *Status unavailable*.
 2. `load()` requests `status.json` with `cache: 'no-cache'`, so the browser always checks the server for a newer copy.
@@ -270,6 +278,7 @@ Mainroad's sidebar renders every name in `[params.sidebar] widgets` as `layouts/
 **Security:** all feed text is inserted with `textContent`, never `innerHTML`, so text from a third-party feed cannot inject HTML or scripts into the page.
 
 ### 5.3 Styles: `assets/css/status-widget.css`
+---
 
 | Selector | Controls |
 |---|---|
@@ -311,6 +320,7 @@ Script settings are at the top of `scripts/status-fetch.py` (section 4.1).
 All script changes reach the VPS through the normal `git push` → `deploy`. The timer picks up the new script on its next run; no systemd changes are needed.
 
 ### Add a Statuspage provider (one line)
+---
 
 Check the site uses Statuspage. This should return JSON with an `indicator`:
 
@@ -327,6 +337,7 @@ Then add a line to `PROVIDERS` where you want it to appear:
 (Tested with Atlassian on 2026-11-23.)
 
 ### Add a provider with its own format
+---
 
 Write a function that returns `result(...)`, and add it to `PROVIDERS`:
 
@@ -346,14 +357,17 @@ def example():
 The returned `status` must be one of the five values in section 3.
 
 ### Remove a provider
+---
 
 Delete its line from `PROVIDERS`. The function can stay or go.
 
 ### Change the AWS filter
+---
 
 Edit `AWS_IGNORE_OLDER_THAN_DAYS`. `0` shows every open AWS event.
 
 ### Change the refresh interval
+---
 
 Three settings work together:
 
@@ -369,6 +383,7 @@ Keep `staleMinutes` several times the timer interval, so one slow or missed run 
 ---
 
 ### Script on the VPS
+---
 
 ```bash
 python3 /var/www/html/scripts/status-fetch.py /tmp/status-test.json
@@ -376,6 +391,7 @@ python3 -m json.tool /tmp/status-test.json | head -40
 ```
 
 ### Widget locally
+---
 
 `hugo server` shows *Status unavailable* because there is no data file locally. To preview with data, put a `status.json` in `static/`. Copy one from the VPS, or run the script if Python is installed locally:
 
@@ -392,6 +408,7 @@ hugo server
 Deploy the Blog changes first, so `scripts/status-fetch.py` is on the server.
 
 ### Step 1: Check Python and ownership
+---
 
 ```bash
 command -v python3                       # path for ExecStart (normally /usr/bin/python3)
@@ -400,6 +417,7 @@ stat -c '%U:%G' /var/www/html/public     # user:group for User=/Group= (debian:d
 ```
 
 ### Step 2: Run the script by hand
+---
 
 ```bash
 python3 /var/www/html/scripts/status-fetch.py /var/www/html/public/status.json
@@ -409,6 +427,7 @@ curl -s https://blog.ajolnet.com/status.json | head -c 300; echo
 Expect `wrote ...: aws=..., m365=..., ...`, then the start of the JSON as the public sees it.
 
 ### Step 3: Create the service
+---
 
 ```bash
 sudo tee /etc/systemd/system/status-fetch.service > /dev/null <<'EOF'
@@ -444,6 +463,7 @@ EOF
 | `ProtectHome=read-only`, `PrivateTmp`, `NoNewPrivileges` | Extra hardening: no writing to home folders, a private `/tmp`, no gaining privileges |
 
 ### Step 4: Create the timer
+---
 
 ```bash
 sudo tee /etc/systemd/system/status-fetch.timer > /dev/null <<'EOF'
@@ -462,6 +482,7 @@ EOF
 `*:0/5` = every hour, at minute 0 and every 5 minutes after. `RandomizedDelaySec=30s` spreads requests slightly.
 
 ### Step 5: Verify, test, enable
+---
 
 ```bash
 sudo systemd-analyze verify /etc/systemd/system/status-fetch.service /etc/systemd/system/status-fetch.timer   # no output = valid

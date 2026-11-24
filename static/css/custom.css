@@ -676,3 +676,34 @@ nav.menu .menu__search input:focus {
     z-index: 2;
     clear: both;
 }
+
+/* =============================================================================
+   AUTHOR BOX
+   Bio in a justified column beside the avatar. Below 620px Mainroad centres the
+   box (style.css @media max-width 620px); keep the avatar floated left instead.
+   See DOCS/authorbox-layout-fix.md
+   ============================================================================= */
+
+/* New block formatting context: content stays in a column beside the
+   floated avatar instead of wrapping underneath it (all widths). */
+.authorbox__content {
+    overflow: hidden;
+}
+
+/* Square text edges on the bio paragraph only (all widths). */
+.authorbox__bio {
+    text-align: justify;
+    hyphens: auto;
+}
+
+@media screen and (max-width: 620px) {
+    .authorbox {
+        text-align: left;
+    }
+
+    .authorbox__avatar {
+        float: left;
+        display: block;
+        margin: 0 15px 10px 0;
+    }
+}
