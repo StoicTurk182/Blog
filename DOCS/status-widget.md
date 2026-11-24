@@ -488,6 +488,7 @@ python3 -m json.tool /var/www/html/public/status.json | head -40
 |---------|-------------|
 | Widget says **Status unavailable** | `status.json` missing or unreadable. Check the timer and journal; run Step 2 by hand |
 | One provider shows **No data** | That feed failed or changed format. `journalctl` has a `WARN <id>:` line with the error |
+| **Every** provider shows **No data** (fresh `generated` time) | Usually DNS on the VPS. See [status-widget-dns-troubleshooting.md](status-widget-dns-troubleshooting.md) |
 | *data may be out of date* | Timer stopped or the script is failing. `systemctl list-timers status-fetch.timer` |
 | `permission denied` in the journal | `public/` no longer owned by `debian`. `stat -c '%U:%G' /var/www/html/public`; fix ownership or update `User=`/`Group=` |
 | `status=203/EXEC` | Wrong path in `ExecStart`. Check `command -v python3` |
