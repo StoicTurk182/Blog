@@ -628,7 +628,9 @@ nav.menu .menu__search input:focus {
     --prompt-text: #000000;                       /* link label colour */
     --prompt-accent: #ff0000;                     /* prompts, cursor, underline, focus */
     --prompt-font: 'JetBrains Mono', ui-monospace, Consolas, 'Courier New', monospace;
-    --prompt-size: 13px;
+    --prompt-size: 14px;                          /* matches the 14px Inter meta line and menu */
+    --prompt-weight: 500;                         /* a step heavier so mono sits level with bold Inter */
+    --prompt-meta-size: 13px;                     /* counts, // comments: one step smaller */
     --prompt-tap: 44px;                           /* minimum touch-target height */
 
     /* prompt text per control */
@@ -658,7 +660,7 @@ nav.menu .menu__search input:focus {
     min-height: var(--prompt-tap);
     font-family: var(--prompt-font);
     font-size: var(--prompt-size);
-    font-weight: 400;
+    font-weight: var(--prompt-weight);
     letter-spacing: 0;
     text-transform: lowercase;
     text-decoration: none;
@@ -752,7 +754,7 @@ nav.menu .menu__search input:focus {
 /* page x of y, written as a code comment */
 .pagination-info {
     font-family: var(--prompt-font);
-    font-size: 12px;
+    font-size: var(--prompt-meta-size);
     color: #777777;
     text-transform: lowercase;
 }
@@ -834,6 +836,8 @@ nav.menu .menu__search input:focus {
    ============================================================================= */
 :root {
     --widget-title-prompt: '$ ';
+    --widget-title-size: 15px;                   /* one step above the 14px links below */
+    --widget-title-weight: 600;
     --widget-marker: '\203A';                    /* › before each item; '' = none */
     --widget-count-open: '[';
     --widget-count-close: ']';
@@ -851,8 +855,8 @@ nav.menu .menu__search input:focus {
 
 .widget__title {
     font-family: var(--prompt-font);
-    font-size: 14px;
-    font-weight: 500;
+    font-size: var(--widget-title-size);
+    font-weight: var(--widget-title-weight);
     letter-spacing: 0;
     text-transform: lowercase;
     color: var(--prompt-text);
@@ -934,7 +938,7 @@ nav.menu .menu__search input:focus {
 /* counts: [9] */
 .widget__counter--bubble {
     font-family: var(--prompt-font);
-    font-size: 12px;
+    font-size: var(--prompt-meta-size);
     font-weight: 400;
     color: #777777;
     margin-left: 6px;
@@ -946,7 +950,7 @@ nav.menu .menu__search input:focus {
 /* ---------- CATEGORY FILTER (post list) ---------- */
 .results-count {
     font-family: var(--prompt-font);
-    font-size: 12px;
+    font-size: var(--prompt-meta-size);
     font-weight: 400;
     color: #777777;
 }

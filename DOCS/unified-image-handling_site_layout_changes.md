@@ -353,17 +353,17 @@ Everything is in **`static/css/custom.css`**. Line numbers drift as the file cha
 | Link colour at rest (all text links) | `TEXT LINKS - shared standard` | `--link-color` | `#000000` | 154 |
 | Link hover colour (all text links) | `TEXT LINKS - shared standard` | `--link-hover` | `#ff0000` | 155 |
 | Link pressed colour (all text links) | `TEXT LINKS - shared standard` | `--link-active` | `#b91c1c` | 156 |
-| In-content resting underline | `IN-CONTENT LINKS` | `--content-link-rest-underline` | `rgba(255, 0, 0, 0.45)` | 1200 |
-| Which areas get in-content link styling | `IN-CONTENT LINKS` | the three selector lists | posts, projects, tools, project Links | 1203+ |
-| Main image width, phone | `UNIFIED IMAGE HANDLING` | `--img-hero-max` (first `:root`) | `100%` | 1131 |
-| Main image width, tablet/desktop | `UNIFIED IMAGE HANDLING` | `--img-hero-max` (inside `@media`) | `560px` | 1140 |
-| In-text image width, tablet/desktop | `UNIFIED IMAGE HANDLING` | `--img-body-max` | `680px` | 1141 |
-| In-text image max height | `UNIFIED IMAGE HANDLING` | `--img-body-max-h` | `60vh` phone / `520px` desktop | 1133 / 1142 |
-| Image corner rounding | `UNIFIED IMAGE HANDLING` | `--img-radius` | `8px` | 1134 |
-| Space above/below images | `UNIFIED IMAGE HANDLING` | `--img-gap` | `1.5rem` | 1135 |
+| In-content resting underline | `IN-CONTENT LINKS` | `--content-link-rest-underline` | `rgba(255, 0, 0, 0.45)` | 1204 |
+| Which areas get in-content link styling | `IN-CONTENT LINKS` | the three selector lists | posts, projects, tools, project Links | 1207+ |
+| Main image width, phone | `UNIFIED IMAGE HANDLING` | `--img-hero-max` (first `:root`) | `100%` | 1135 |
+| Main image width, tablet/desktop | `UNIFIED IMAGE HANDLING` | `--img-hero-max` (inside `@media`) | `560px` | 1144 |
+| In-text image width, tablet/desktop | `UNIFIED IMAGE HANDLING` | `--img-body-max` | `680px` | 1145 |
+| In-text image max height | `UNIFIED IMAGE HANDLING` | `--img-body-max-h` | `60vh` phone / `520px` desktop | 1137 / 1146 |
+| Image corner rounding | `UNIFIED IMAGE HANDLING` | `--img-radius` | `8px` | 1138 |
+| Space above/below images | `UNIFIED IMAGE HANDLING` | `--img-gap` | `1.5rem` | 1139 |
 | Main image box shape | `UNIFIED IMAGE HANDLING` | `aspect-ratio` in the hero `img` rule | `16 / 9` | — |
 | Fit vs. fill main images | `UNIFIED IMAGE HANDLING` | `object-fit` in the hero `img` rule | `scale-down` | — |
-| Phone/desktop breakpoint | `UNIFIED IMAGE HANDLING` | `@media (min-width: 48em)` | `768px` | 1138 |
+| Phone/desktop breakpoint | `UNIFIED IMAGE HANDLING` | `@media (min-width: 48em)` | `768px` | 1142 |
 
 Styled elsewhere, **not** controlled from these sections:
 
@@ -545,19 +545,21 @@ All in the `:root` block at the top of the PROMPT CONTROLS section.
 | Link label colour | `--prompt-text` | `#000000` | 628 |
 | Prompt, cursor, underline, focus colour (all) | `--prompt-accent` | `#ff0000` | 629 |
 | Font (all) | `--prompt-font` | JetBrains Mono, then system monospace | 630 |
-| Text size (all) | `--prompt-size` | `13px` | 631 |
-| Minimum tap height (all) | `--prompt-tap` | `44px` | 632 |
-| Back button prompt | `--back-prompt` | `'$ cd ../'` | 635 |
-| Previous/Next prompt | `--pager-prompt` | `'$ '` | 636 |
-| Page counter prefix | `--pager-info-prefix` | `'// '` | 637 |
-| Send Message / Download prompt | `--action-prompt` | `'$ '` | 638 |
-| Button background | `--action-bg` | `#000000` | 641 |
-| Button text | `--action-text` | `#ffffff` | 642 |
-| Button background when pressed | `--action-bg-active` | `#1a1a1a` | 644 |
-| Button / filter background on hover | `--action-bg-hover` | `#141414` | 643 |
-| Button / filter keyboard-focus line | `--action-focus` | `rgba(255, 255, 255, 0.6)` | 645 |
-| Cursor blink speed | `animation: prompt-cursor-blink 1s` | `1s` | 796 |
-| Spacing around the back button (posts) | `.post-back-nav` margin/padding | `0 0 1.5rem` / `0 1rem` | 1076 |
+| Text size (all) | `--prompt-size` | `14px` (was 13px) | 631 |
+| Text weight (all) | `--prompt-weight` | `500` | 632 |
+| Small mono text: counts, `// page 2 of 4`, `// 33 articles` | `--prompt-meta-size` | `13px` (was 12px) | 633 |
+| Minimum tap height (all) | `--prompt-tap` | `44px` | 634 |
+| Back button prompt | `--back-prompt` | `'$ cd ../'` | 637 |
+| Previous/Next prompt | `--pager-prompt` | `'$ '` | 638 |
+| Page counter prefix | `--pager-info-prefix` | `'// '` | 639 |
+| Send Message / Download prompt | `--action-prompt` | `'$ '` | 640 |
+| Button background | `--action-bg` | `#000000` | 643 |
+| Button text | `--action-text` | `#ffffff` | 644 |
+| Button background when pressed | `--action-bg-active` | `#1a1a1a` | 646 |
+| Button / filter background on hover | `--action-bg-hover` | `#141414` | 645 |
+| Button / filter keyboard-focus line | `--action-focus` | `rgba(255, 255, 255, 0.6)` | 647 |
+| Cursor blink speed | `animation: prompt-cursor-blink 1s` | `1s` | 798 |
+| Spacing around the back button (posts) | `.post-back-nav` margin/padding | `0 0 1.5rem` / `0 1rem` | 1080 |
 
 Search for `PROMPT CONTROLS` in `static/css/custom.css` if the line numbers have moved.
 
@@ -611,7 +613,7 @@ These buttons still use their own styles and could be added the same way:
 | Changed | 2026-11-25 |
 | Before | Theme widgets: rounded cards, bold uppercase titles, a sliding grey hover on items, counts in red brackets. Post-list filter: white box with a grey border, rounded on phones |
 | After | Same terminal look as the prompt controls (section 13), using the same `--prompt-*` colours and font |
-| Where | **PROMPT WIDGETS & FILTER** section in `static/css/custom.css` (around line 813), directly after PROMPT CONTROLS |
+| Where | **PROMPT WIDGETS & FILTER** section in `static/css/custom.css` (around line 815), directly after PROMPT CONTROLS |
 | Status | Checked on the home page and post list at 1280–1400px and 375px; filter 44px tall; no sideways scrolling |
 
 ### What changed
@@ -640,13 +642,15 @@ All in the `:root` block at the top of the PROMPT WIDGETS & FILTER section. Colo
 
 | To change | Variable | Current value | Approx. line |
 |---|---|---|---|
-| Widget title prompt | `--widget-title-prompt` | `'$ '` | 836 |
-| Item marker | `--widget-marker` | `'\203A'` (›); `''` = none | 837 |
-| Count brackets | `--widget-count-open` / `--widget-count-close` | `'['` / `']'` | 838 / 839 |
-| Line between items | `--widget-rule` | `#e5e5e5` | 840 |
-| Filter prompt | `--filter-prompt` | `'$ cd '` | 841 |
-| Article count prefix | `--filter-count-prefix` | `'// '` | 842 |
-| Filter width (desktop) | `--filter-width` | `240px` | 843 |
+| Widget title prompt | `--widget-title-prompt` | `'$ '` | 838 |
+| Widget title size | `--widget-title-size` | `15px` (was 14px) | 839 |
+| Widget title weight | `--widget-title-weight` | `600` (was 500) | 840 |
+| Item marker | `--widget-marker` | `'\203A'` (›); `''` = none | 841 |
+| Count brackets | `--widget-count-open` / `--widget-count-close` | `'['` / `']'` | 842 / 843 |
+| Line between items | `--widget-rule` | `#e5e5e5` | 844 |
+| Filter prompt | `--filter-prompt` | `'$ cd '` | 845 |
+| Article count prefix | `--filter-count-prefix` | `'// '` | 846 |
+| Filter width (desktop) | `--filter-width` | `240px` | 847 |
 
 Search for `PROMPT WIDGETS & FILTER` in `static/css/custom.css` if the line numbers have moved.
 
@@ -701,6 +705,31 @@ The site uses one matched pair of fonts everywhere, so the prompt style blends i
 A `<link>` in the head starts downloading as soon as the page starts loading. An `@import` inside a stylesheet only starts once that stylesheet has downloaded, so text appeared later.
 
 Rules near the top of `custom.css` apply them: `body, p, li, td, th, blockquote` use Inter, `code, pre, kbd, samp, .highlight` use JetBrains Mono. The prompt controls use JetBrains Mono through `--prompt-font`.
+
+### Matching the two fonts (changed 2026-11-25)
+
+Inter and JetBrains Mono are built to the same proportions (measured at 100px: x-height 55 for both, cap height 73 for both). JetBrains Mono letters are about 11% wider because every character is the same width. So when the prompt elements looked "different", the cause was how they were set, not the font: they were **smaller, lighter and lowercase** next to 14px bold uppercase Inter.
+
+Four directions were previewed on the live site:
+
+| Option | Idea | Result |
+|---|---|---|
+| A. Current | 13px mono, weight 400 | Too faint next to the header |
+| **B. Tuned mono** (chosen) | Same fonts; mono raised to the size and weight of the Inter around it | Same terminal look, sits level with the text |
+| C. Inter labels | Labels in Inter, only `$`, `›`, `//`, `[n]` in mono | Blends most, but loses the terminal character |
+| D. Mono chrome | Menu, post meta line and TOC heading also in mono | Strongest identity, but changes the whole header |
+
+What B changed (all are settings, so they can be tuned from one place):
+
+| Element | Before | Now | Setting |
+|---|---|---|---|
+| Prompt links and buttons (back, previous/next, send, download, filter) | 13px, weight 400 | **14px, weight 500** | `--prompt-size`, `--prompt-weight` (section 13) |
+| Widget titles (`$ recent posts`) | 14px, weight 500 | **15px, weight 600** | `--widget-title-size`, `--widget-title-weight` (section 14) |
+| Counts `[9]`, `// page 2 of 4`, `// 33 articles` | 12px | **13px** | `--prompt-meta-size` (section 13) |
+
+The size steps match the Inter text beside them: the 14px meta line and menu, the 14px widget links (title one step above, counts one step below).
+
+**Rule:** when adding a new mono element next to Inter, use these settings rather than a fixed size, and keep mono at least weight 500 next to bold Inter.
 
 ### Managing fonts
 
