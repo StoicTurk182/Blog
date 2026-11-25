@@ -164,64 +164,10 @@
     border-bottom: 1px solid #e2e8f0;
 }
 
-.results-count {
-    color: #000000;
-    font-weight: 500;
-    font-size: 0.9rem;
-}
-
-.category-filter {
-    /* Layout & Dimensions */
-    width: 180px;      
-    max-width: 100%;   
-    padding: 0.5rem 1rem;
-    font-size: 0.95rem;
-    cursor: pointer;
-    
-    /* Square Aesthetic & Colors */
-    border: 1px solid #bfc7d1;
-    border-radius: 0px;
-    background: #ffffff;
-    color: #000000;
-    
-    /* Remove ALL shadows */
-    box-shadow: none !important;
-    
-    /* Modern Selection Color */
-    accent-color: #ff0000 !important;
-    
-    /* Transition */
-    transition: border-color 0.2s ease;
-    
-    /* Removes native OS styling */
-    -webkit-appearance: none;
-    -moz-appearance: none;
-    appearance: none;
-}
-
-/* Hover & Focus State - Border only, no shadow */
-.category-filter:hover,
-.category-filter:focus {
-    outline: none !important;
-    border-color: #ff0000 !important;
-    box-shadow: none !important; /* Forces removal of any glow */
-}
-
-/* Internal Option Styling - The "Anti-Blue" Force */
-.category-filter option {
-    background-color: #ffffff;
-    color: #000000;
-}
-
-/* This is the critical part: 
-   The inset shadow 'overpaints' the browser's blue hover highlight with red.
-*/
-.category-filter option:checked,
-.category-filter option:hover {
-    background-color: #ff0000 !important;
-    color: #ffffff !important;
-    box-shadow: 0 0 10px 100px #ff0000 inset !important;
-}
+/* Article count (.results-count) and category filter (.category-filter) are
+   styled by PROMPT WIDGETS & FILTER in static/css/custom.css
+   (// 18 articles, $ cd [all categories]).
+   Don't restyle them here: rules in this block load later and would win. */
 
 /* Articles List */
 .articles-list {
@@ -378,32 +324,9 @@
     border-top: 1px solid #e2e8f0;
 }
 
-.pagination-prev,
-.pagination-next {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    color: #000000;
-    text-decoration: none;
-    font-weight: 500;
-    transition: color 0.2s ease;
-}
-
-.pagination-prev:hover,
-.pagination-next:hover {
-    color: #ff0000;
-}
-
-.pagination-prev:active, 
-.pagination-next:active {
-  /* Moves button down by 3-4px */
-  transform: translateY(0.8px); ease 0.8s;
-}
-
-.pagination-info {
-    color: #000000;
-    font-size: 0.9rem;
-}
+/* Previous / Next and "page x of y" are styled by PROMPT CONTROLS in
+   static/css/custom.css ($ previous, $ next, // page 1 of 4).
+   Don't restyle them here: rules in this block load later and would win. */
 
 /* Responsive Design */
 @media (max-width: 768px) {
@@ -417,16 +340,7 @@
         gap: 1rem;
         align-items: stretch;
     }
-    .controls-right {
-        width: 100%;
-    }
-    .category-filter {
-        width: 100%;
-        min-width: 0;
-        box-sizing: border-box;
-        border-radius: 6px;
-        outline: none;
-    }
+    /* .controls-right / .category-filter phone layout: see custom.css */
 }
 
     .page-header {

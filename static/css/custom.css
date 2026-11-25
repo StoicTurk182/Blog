@@ -1,5 +1,6 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+/* Fonts (Inter + JetBrains Mono) are loaded in <head> via googleFontsLink in hugo.toml,
+   not with @import here: a <link> in the head starts downloading sooner. */
 
 /* Search Widget - Clean Square Style */
 .widget-search__field {
@@ -599,57 +600,439 @@ nav.menu .menu__search input:focus {
 .project-wrap:hover .project-overlay::after  { bottom: 10px; right: 10px; opacity: 1; }
 
 /* =============================================================================
-   PROJECT DETAIL PAGE - BACK CHEVRON
-   ============================================================================= */
+   PROMPT CONTROLS - terminal-style links and buttons
+   One shared look for site controls, in two kinds:
 
-.project-back {
+   PROMPT LINKS (navigation, text only)          e.g.  $ cd ../posts_
+     .project-back       back button: posts (partials/post-navigation.html,
+                         top and bottom), projects (projects/single.html),
+                         tools (_default/tools-single.html)
+     .pagination-prev    post list paging (_default/list.html)
+     .pagination-next
+     .pagination-info    "page 1 of 4" shown as a comment: // page 1 of 4
+
+   PROMPT BUTTONS (actions, black terminal box)  e.g.  [ $ send message_ ]
+     .submit-btn                          contact form (_default/contact.html)
+     .tool-footer-actions .download-link  tool pages (_default/tools-single.html)
+
+   Labels come from the templates and are lowercased here; prompts ("$ ",
+   "$ cd ../") and the "_" cursor are added by CSS, so screen readers still
+   read the plain label. Old icons (chevron, arrows, paper plane) stay in the
+   markup but are hidden, so a future redesign needs CSS only.
+
+   Controls: the --prompt-* variables below. Docs: DOCS/unified-image-handling.md
+   ============================================================================= */
+:root {
+    /* shared */
+    --prompt-cursor: '_';                         /* shown on hover/focus */
+    --prompt-text: #000000;                       /* link label colour */
+    --prompt-accent: #ff0000;                     /* prompts, cursor, underline, focus */
+    --prompt-font: 'JetBrains Mono', ui-monospace, Consolas, 'Courier New', monospace;
+    --prompt-size: 13px;
+    --prompt-tap: 44px;                           /* minimum touch-target height */
+
+    /* prompt text per control */
+    --back-prompt: '$ cd ../';                    /* back button */
+    --pager-prompt: '$ ';                         /* previous / next */
+    --pager-info-prefix: '// ';                   /* page x of y */
+    --action-prompt: '$ ';                        /* send message, download */
+
+    /* prompt buttons */
+    --action-bg: #000000;
+    --action-text: #ffffff;
+    --action-bg-hover: #141414;                   /* slight lift on hover */
+    --action-bg-active: #1a1a1a;
+    --action-focus: rgba(255, 255, 255, 0.6);     /* inner focus line on buttons and filter */
+}
+
+/* ---------- shared base: links and buttons ---------- */
+.project-back,
+.pagination-prev,
+.pagination-next,
+.submit-btn,
+.tool-footer-actions .download-link {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    justify-content: center;
+    gap: 0;
+    min-height: var(--prompt-tap);
+    font-family: var(--prompt-font);
+    font-size: var(--prompt-size);
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: lowercase;
     text-decoration: none;
-    color: #000000;
-    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+    transform: none;
+}
+
+/* prompt before the label */
+.project-back::before,
+.pagination-prev::before,
+.pagination-next::before,
+.submit-btn::before,
+.tool-footer-actions .download-link::before {
+    color: var(--prompt-accent);
+    white-space: pre;
+}
+.project-back::before                         { content: var(--back-prompt); }
+.pagination-prev::before,
+.pagination-next::before                      { content: var(--pager-prompt); }
+.submit-btn::before,
+.tool-footer-actions .download-link::before   { content: var(--action-prompt); }
+
+/* blinking cursor after the label, hidden until hover/focus */
+.project-back::after,
+.pagination-prev::after,
+.pagination-next::after,
+.submit-btn::after,
+.tool-footer-actions .download-link::after {
+    content: var(--prompt-cursor);
+    color: var(--prompt-accent);
+    margin-left: 1px;
+    opacity: 0;
+}
+
+.project-back:hover::after,          .project-back:focus-visible::after,
+.pagination-prev:hover::after,       .pagination-prev:focus-visible::after,
+.pagination-next:hover::after,       .pagination-next:focus-visible::after,
+.submit-btn:hover::after,            .submit-btn:focus-visible::after,
+.tool-footer-actions .download-link:hover::after,
+.tool-footer-actions .download-link:focus-visible::after {
+    opacity: 1;
+    animation: prompt-cursor-blink 1s steps(1) infinite;
+}
+
+/* keyboard focus */
+.project-back:focus-visible,
+.pagination-prev:focus-visible,
+.pagination-next:focus-visible,
+.submit-btn:focus-visible,
+.tool-footer-actions .download-link:focus-visible {
+    outline: 1px solid var(--prompt-accent);
+    outline-offset: 2px;
+}
+
+/* old icons: kept in the markup, hidden in this design */
+.project-back__chevron,
+.pagination-prev svg,
+.pagination-next svg,
+.submit-btn svg {
+    display: none;
+}
+
+/* ---------- PROMPT LINKS (text only) ---------- */
+.project-back,
+.pagination-prev,
+.pagination-next {
+    padding: 0 4px;
+    color: var(--prompt-text);
+    background: none;
+    border: none;
+}
+
+.project-back:hover,     .project-back:focus-visible,
+.pagination-prev:hover,  .pagination-prev:focus-visible,
+.pagination-next:hover,  .pagination-next:focus-visible {
+    color: var(--prompt-text);
+    text-decoration-line: underline;
+    text-decoration-style: dotted;
+    text-decoration-color: var(--prompt-accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+}
+
+.project-back:active,
+.pagination-prev:active,
+.pagination-next:active {
+    color: var(--prompt-accent);
+}
+
+/* page x of y, written as a code comment */
+.pagination-info {
+    font-family: var(--prompt-font);
+    font-size: 12px;
+    color: #777777;
+    text-transform: lowercase;
+}
+.pagination-info::before {
+    content: var(--pager-info-prefix);
+}
+
+/* ---------- PROMPT BUTTONS (black terminal box) ---------- */
+/* keyboard focus: thin inner line, matching the category filter */
+.submit-btn:focus-visible,
+.tool-footer-actions .download-link:focus-visible {
+    outline: 1px solid var(--action-focus);
+    outline-offset: -5px;
+}
+
+.submit-btn,
+.tool-footer-actions .download-link {
+    padding: 0 20px;
+    color: var(--action-text);
+    background: var(--action-bg);
+    border: 1px solid var(--action-bg);
+    border-radius: 0;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.submit-btn:hover,                         .submit-btn:focus-visible,
+.tool-footer-actions .download-link:hover,
+.tool-footer-actions .download-link:focus-visible {
+    color: var(--action-text);
+    background: var(--action-bg-hover);
+    border-color: var(--action-bg);      /* no red border: the cursor is the hover cue */
+    text-decoration: none;
+}
+
+.submit-btn:active,
+.tool-footer-actions .download-link:active {
+    background: var(--action-bg-active);
+    transform: none;
+}
+
+@keyframes prompt-cursor-blink {
+    50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .project-back:hover::after,          .project-back:focus-visible::after,
+    .pagination-prev:hover::after,       .pagination-prev:focus-visible::after,
+    .pagination-next:hover::after,       .pagination-next:focus-visible::after,
+    .submit-btn:hover::after,            .submit-btn:focus-visible::after,
+    .tool-footer-actions .download-link:hover::after,
+    .tool-footer-actions .download-link:focus-visible::after {
+        animation: none;
+    }
+}
+
+
+/* =============================================================================
+   PROMPT WIDGETS & FILTER - sidebar widgets and the post-list category filter
+   Same terminal look as PROMPT CONTROLS above, and the same --prompt-* colours.
+
+   SIDEBAR WIDGETS (home page; theme markup in themes/mainroad, not edited)
+     .widget__title     $ recent posts / $ categories / $ service status
+     .widget__link      red marker before each item; dotted underline +
+                        blinking cursor on hover. Titles keep their capitals
+                        (PowerShell, RClone) so they are not lowercased.
+     .widget__counter   counts shown as [9] instead of (9)
+
+   CATEGORY FILTER (post list, _default/list.html)
+     .controls-right    "$ cd" prompt before the dropdown (choosing a category
+                        opens that category's page, hence cd)
+     .category-filter   black terminal box with a red arrow
+     .results-count     shown as a comment: // 18 articles
+
+   The theme's widget rules load before custom.css, so these win without
+   !important. The filter's old rules were removed from list.html.
+
+   Controls: the --widget-* and --filter-* variables below.
+   Docs: DOCS/unified-image-handling.md (section 14)
+   ============================================================================= */
+:root {
+    --widget-title-prompt: '$ ';
+    --widget-marker: '\203A';                    /* › before each item; '' = none */
+    --widget-count-open: '[';
+    --widget-count-close: ']';
+    --widget-rule: #e5e5e5;                      /* line between items */
+    --filter-prompt: '$ cd ';
+    --filter-count-prefix: '// ';
+    --filter-width: 240px;                       /* desktop; full width on phones */
+}
+
+/* ---------- SIDEBAR WIDGETS ---------- */
+.widget {
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.widget__title {
+    font-family: var(--prompt-font);
+    font-size: 14px;
     font-weight: 500;
-    letter-spacing: 0.3px;
-    transition: color 0.2s ease;
+    letter-spacing: 0;
+    text-transform: lowercase;
+    color: var(--prompt-text);
+    border-bottom: 1px solid var(--prompt-accent);
 }
 
-.project-back:hover {
-    color: #ff0000;
+.widget__title::before {
+    content: var(--widget-title-prompt);
+    color: var(--prompt-accent);
+    white-space: pre;
 }
 
-.project-back__chevron {
-    width: 28px;
-    height: 28px;
-    border: 1px solid #dadada;
+.widget__item {
+    border-bottom: 1px solid var(--widget-rule);
+    transition: none;
+}
+
+/* replace the theme's sliding grey hover */
+.widget__item:hover {
+    padding-left: 0;
+    background: none;
+    border-radius: 0;
+}
+
+.widget__link {
+    display: block;               /* text flows normally so the cursor follows the last word */
+    position: relative;
+    padding: 4px 0 4px 1.1em;     /* room for the marker; wrapped lines align with the text */
+    color: var(--prompt-text);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    border-bottom: none;
+    text-decoration: none;
+}
+
+.widget__link::before {
+    content: var(--widget-marker);
+    position: absolute;           /* hangs in the left gutter */
+    left: 0;
+    font-family: var(--prompt-font);
+    color: var(--prompt-accent);
+}
+
+.widget__link::after {
+    content: var(--prompt-cursor);
+    font-family: var(--prompt-font);
+    color: var(--prompt-accent);
+    margin-left: 1px;
+    opacity: 0;
+}
+
+.widget__link:hover,
+.widget__link:focus-visible {
+    color: var(--prompt-text);
+    border-bottom: none;
+    text-decoration-line: underline;
+    text-decoration-style: dotted;
+    text-decoration-color: var(--prompt-accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+
+.widget__link:hover::after,
+.widget__link:focus-visible::after {
+    opacity: 1;
+    animation: prompt-cursor-blink 1s steps(1) infinite;
+}
+
+.widget__link:focus-visible {
+    outline: 1px solid var(--prompt-accent);
+    outline-offset: 2px;
+}
+
+.widget__link:active {
+    color: var(--prompt-accent);
+}
+
+/* counts: [9] */
+.widget__counter--bubble {
+    font-family: var(--prompt-font);
+    font-size: 12px;
+    font-weight: 400;
+    color: #777777;
+    margin-left: 6px;
+    white-space: nowrap;
+}
+.widget__counter--bubble::before { content: var(--widget-count-open); }
+.widget__counter--bubble::after  { content: var(--widget-count-close); }
+
+/* ---------- CATEGORY FILTER (post list) ---------- */
+.results-count {
+    font-family: var(--prompt-font);
+    font-size: 12px;
+    font-weight: 400;
+    color: #777777;
+}
+.results-count::before {
+    content: var(--filter-count-prefix);
+}
+
+.controls-right {
     display: flex;
     align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    transition: border-color 0.2s ease,
-                background 0.2s ease,
-                transform 0.2s ease;
 }
 
-.project-back:hover .project-back__chevron {
-    border-color: #aaa;
-    background: #f5f5f5;
-    transform: translateX(-4px);
+.controls-right::before {
+    content: var(--filter-prompt);
+    font-family: var(--prompt-font);
+    font-size: var(--prompt-size);
+    color: var(--prompt-accent);
+    white-space: pre;
 }
 
-.project-back:active .project-back__chevron {
-    transform: translateX(-2px) scale(0.92);
-    background: #f5f5f5;
-    transition: transform 0.08s ease;
+.category-filter {
+    width: var(--filter-width);
+    max-width: 100%;
+    min-height: var(--prompt-tap);
+    padding: 0 36px 0 14px;
+    font-family: var(--prompt-font);
+    font-size: var(--prompt-size);
+    text-transform: lowercase;
+    color: var(--action-text);
+    cursor: pointer;
+    border: 1px solid var(--action-bg);
+    border-radius: 0;
+    box-shadow: none;
+    outline: none;
+    /* red arrow, drawn in CSS so no image file is needed */
+    background:
+        linear-gradient(45deg, transparent 50%, var(--prompt-accent) 50%) calc(100% - 18px) 50% / 6px 6px no-repeat,
+        linear-gradient(-45deg, transparent 50%, var(--prompt-accent) 50%) calc(100% - 12px) 50% / 6px 6px no-repeat,
+        var(--action-bg);
+    accent-color: var(--prompt-accent);
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    transition: background-color 0.2s ease;
 }
 
-.project-back__chevron svg {
-    width: 12px;
-    height: 12px;
-    stroke: currentColor;
-    stroke-width: 2;
-    fill: none;
-    stroke-linecap: square;
+.category-filter:hover {
+    background-color: var(--action-bg-hover);   /* subtle lift, no red border */
+}
+
+/* focus: thin inner line instead of a red border. Edge/Chrome also show
+   this after a mouse click on a dropdown, so it is kept understated. */
+.category-filter:focus-visible {
+    outline: 1px solid var(--action-focus);
+    outline-offset: -5px;
+}
+
+/* the opened list: plain, readable, red for the chosen item */
+.category-filter option {
+    background-color: #ffffff;
+    color: #000000;
+    text-transform: none;
+}
+
+.category-filter option:checked {
+    background-color: var(--prompt-accent);
+    color: #ffffff;
+}
+
+@media (max-width: 768px) {
+    .controls-right {
+        width: 100%;
+    }
+    .category-filter {
+        flex: 1;
+        width: auto;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .widget__link:hover::after,
+    .widget__link:focus-visible::after {
+        animation: none;
+    }
 }
 
 
@@ -695,7 +1078,7 @@ nav.menu .menu__search input:focus {
     justify-content: flex-start;
     margin: 0 0 1.5rem;
     padding: 0 1rem;
-    position: ;
+    position: relative;     /* was "position: ;" (invalid, ignored); z-index needs a position */
     z-index: 2;
     clear: both;
 }

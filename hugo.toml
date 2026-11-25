@@ -10,6 +10,9 @@ copyright = "© 2025 Andrew Jones. All rights reserved."
 
 [params]
   description = "Personal Projects"
+  # Site fonts, loaded once in <head> by layouts/_default/baseof.html (replaces the
+  # theme's default Open Sans, which nothing displayed). Inter = text, JetBrains Mono = code/prompts.
+  googleFontsLink = "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
   readmore = true
   authorbox = true
   pager = true

@@ -2,7 +2,7 @@
 
 How images are sized and centred across the site, why it was changed, and how to manage it: resizing everything at once, adding new layouts, handling odd images, and testing.
 
-Also covers the matching fix for **links inside post text** (section 9), a map of **where every setting lives** (section 10), the **site background** framework, currently plain black (section 11), and the **resume page frame** (section 12).
+Also covers the matching fix for **links inside post text** (section 9), a map of **where every setting lives** (section 10), the **site background** framework, currently plain black (section 11), the **resume page frame** (section 12), and the **terminal-style prompt controls**: back button, Previous/Next, Send Message, Download Tool (section 13), plus the **sidebar widgets and category filter** (section 14).
 
 | | |
 |---|---|
@@ -27,6 +27,8 @@ Also covers the matching fix for **links inside post text** (section 9), a map o
 10. Where the controls are
 11. Site background
 12. Resume page frame
+13. Prompt controls (buttons and navigation)
+14. Sidebar widgets and category filter
 
 ## 1. What Was Wrong
 ---
@@ -233,7 +235,7 @@ The CSS makes any image fit, but files load faster and look better when they are
 ## 7. Rolling Back
 ---
 
-All changes (images, links, background and resume frame) are in four files. To undo them before committing:
+Changes to images, links, background and the resume frame are in the four files below (for the prompt controls, see section 13). To undo them before committing:
 
 ```powershell
 git checkout -- static/css/custom.css layouts/_default/professional.html layouts/build.html layouts/_default/resume.html
@@ -345,20 +347,20 @@ Everything is in **`static/css/custom.css`**. Line numbers drift as the file cha
 
 | To change | Search for | Setting | Current value | Approx. line |
 |---|---|---|---|---|
-| Link colour at rest (all text links) | `TEXT LINKS - shared standard` | `--link-color` | `#000000` | 153 |
-| Link hover colour (all text links) | `TEXT LINKS - shared standard` | `--link-hover` | `#ff0000` | 154 |
-| Link pressed colour (all text links) | `TEXT LINKS - shared standard` | `--link-active` | `#b91c1c` | 155 |
-| In-content resting underline | `IN-CONTENT LINKS` | `--content-link-rest-underline` | `rgba(255, 0, 0, 0.45)` | 817 |
-| Which areas get in-content link styling | `IN-CONTENT LINKS` | the three selector lists | posts, projects, tools, project Links | 820+ |
-| Main image width, phone | `UNIFIED IMAGE HANDLING` | `--img-hero-max` (first `:root`) | `100%` | 748 |
-| Main image width, tablet/desktop | `UNIFIED IMAGE HANDLING` | `--img-hero-max` (inside `@media`) | `560px` | 757 |
-| In-text image width, tablet/desktop | `UNIFIED IMAGE HANDLING` | `--img-body-max` | `680px` | 758 |
-| In-text image max height | `UNIFIED IMAGE HANDLING` | `--img-body-max-h` | `60vh` phone / `520px` desktop | 750 / 759 |
-| Image corner rounding | `UNIFIED IMAGE HANDLING` | `--img-radius` | `8px` | 751 |
-| Space above/below images | `UNIFIED IMAGE HANDLING` | `--img-gap` | `1.5rem` | 752 |
+| Link colour at rest (all text links) | `TEXT LINKS - shared standard` | `--link-color` | `#000000` | 154 |
+| Link hover colour (all text links) | `TEXT LINKS - shared standard` | `--link-hover` | `#ff0000` | 155 |
+| Link pressed colour (all text links) | `TEXT LINKS - shared standard` | `--link-active` | `#b91c1c` | 156 |
+| In-content resting underline | `IN-CONTENT LINKS` | `--content-link-rest-underline` | `rgba(255, 0, 0, 0.45)` | 1200 |
+| Which areas get in-content link styling | `IN-CONTENT LINKS` | the three selector lists | posts, projects, tools, project Links | 1203+ |
+| Main image width, phone | `UNIFIED IMAGE HANDLING` | `--img-hero-max` (first `:root`) | `100%` | 1131 |
+| Main image width, tablet/desktop | `UNIFIED IMAGE HANDLING` | `--img-hero-max` (inside `@media`) | `560px` | 1140 |
+| In-text image width, tablet/desktop | `UNIFIED IMAGE HANDLING` | `--img-body-max` | `680px` | 1141 |
+| In-text image max height | `UNIFIED IMAGE HANDLING` | `--img-body-max-h` | `60vh` phone / `520px` desktop | 1133 / 1142 |
+| Image corner rounding | `UNIFIED IMAGE HANDLING` | `--img-radius` | `8px` | 1134 |
+| Space above/below images | `UNIFIED IMAGE HANDLING` | `--img-gap` | `1.5rem` | 1135 |
 | Main image box shape | `UNIFIED IMAGE HANDLING` | `aspect-ratio` in the hero `img` rule | `16 / 9` | — |
 | Fit vs. fill main images | `UNIFIED IMAGE HANDLING` | `object-fit` in the hero `img` rule | `scale-down` | — |
-| Phone/desktop breakpoint | `UNIFIED IMAGE HANDLING` | `@media (min-width: 48em)` | `768px` | 755 |
+| Phone/desktop breakpoint | `UNIFIED IMAGE HANDLING` | `@media (min-width: 48em)` | `768px` | 1138 |
 
 Styled elsewhere, **not** controlled from these sections:
 
@@ -381,7 +383,7 @@ Styled elsewhere, **not** controlled from these sections:
 | Before this change | Flat black with a slowly drifting `#2b2b2b` dot grid |
 | Framework | A textured backdrop (film grain + vignette + dot grid) is built in and controlled by `--bg-*` variables. It's switched off, not deleted, so it can be turned back on by changing values only |
 | Chosen from | 4 textures were rendered on the live site: dots with depth, blueprint grid, grain + dots, CRT scanlines. Grain + dots was built in; red dots were also tested and rejected (they dilute the red accents) |
-| Where | **SITE BACKDROP** section in `static/css/custom.css` (around line 191) |
+| Where | **SITE BACKDROP** section in `static/css/custom.css` (around line 192) |
 | Status | Verified jet black on the home page at 1600px; drift paused, grain opacity 0 |
 
 ### How it works
@@ -437,15 +439,15 @@ The layers can be mixed freely, e.g. grain only (`--bg-grain-opacity: 1`, everyt
 
 | To change | Variable | Current value | Approx. line |
 |---|---|---|---|
-| Backdrop colour | `--bg-base` | `#000000` | 206 |
-| Dot colour | `--bg-dot` | `transparent` (off) | 207 |
-| Dot spacing (keep in step with keyframes) | `--bg-dot-gap` | `22px` | 208 |
-| Edge vignette | `--bg-vignette` | `transparent` (off) | 209 |
-| Grain strength | `--bg-grain-opacity` | `0` (off) | 210 |
-| Dot drift on/off | `--bg-drift` | `paused` | 211 |
-| Grain texture (alpha `0.09`, frequency `0.85`) | `--bg-grain` | SVG data URL | 213 |
-| Drift distance | `@keyframes backdrop-drift` | `22px` | 245 |
-| Drift speed | `animation: backdrop-drift` | `60s` | 225 |
+| Backdrop colour | `--bg-base` | `#000000` | 207 |
+| Dot colour | `--bg-dot` | `transparent` (off) | 208 |
+| Dot spacing (keep in step with keyframes) | `--bg-dot-gap` | `22px` | 209 |
+| Edge vignette | `--bg-vignette` | `transparent` (off) | 210 |
+| Grain strength | `--bg-grain-opacity` | `0` (off) | 211 |
+| Dot drift on/off | `--bg-drift` | `paused` | 212 |
+| Grain texture (alpha `0.09`, frequency `0.85`) | `--bg-grain` | SVG data URL | 214 |
+| Drift distance | `@keyframes backdrop-drift` | `22px` | 246 |
+| Drift speed | `animation: backdrop-drift` | `60s` | 226 |
 
 Search for `SITE BACKDROP` in `static/css/custom.css` if the line numbers have moved.
 
@@ -491,3 +493,221 @@ Reference values: `0` = no frame (CV edge to edge, black against the white page 
 1. **Put spacing on the wrapper's padding only.** Don't add a margin back to `.cv`, or the top and bottom gaps will be thicker than the sides again.
 2. **Keep the `.cv` margin rule scoped** as `.wrapper:has(...) .cv`. That makes it outrank the base `.cv { margin: 2rem auto }` rule wherever it sits in the file.
 3. **Check both widths** after a change: open http://localhost:1313/resume/ normally, then in device mode (`F12`, then `Ctrl+Shift+M`).
+
+## 13. Prompt Controls (Buttons and Navigation)
+---
+
+| | |
+|---|---|
+| Changed | 2026-11-25 |
+| Before | Each button had its own style in its own template: an outlined chevron square (back), grey outlined boxes (Send Message, Download Tool), plain text with triangle icons (Previous/Next) |
+| After | One terminal-style look for all site controls, defined once in `custom.css` |
+| Chosen from | 4 back-button options rendered on the live site: solid block, outline-to-fill, **terminal** (chosen), breadcrumb. The other controls were then adapted to match |
+| Also fixed | Tap targets raised to 44px everywhere (back button was 28px); invalid `position: ;` in `.post-back-nav` replaced with `position: relative` |
+| Where | **PROMPT CONTROLS** section in `static/css/custom.css` (around line 603) |
+| Status | Checked on posts (both back buttons), projects, tools, contact and the post list, at 1280px and 375px; every control 44px tall |
+
+### The two kinds of control
+
+| Kind | Used for | Looks like | Hover / keyboard focus |
+|---|---|---|---|
+| **Prompt link** | Navigation | text only: red prompt + black lowercase label | dotted red underline + blinking red `_` |
+| **Prompt button** | Actions (do something) | black box, white monospace text, red `$` | background lifts slightly (`#141414`) + blinking red `_`; **no red border**. Keyboard focus: thin white line inside the box |
+
+### Where each control appears
+
+| Control | Kind | Shows | Template (markup) |
+|---|---|---|---|
+| Back button `.project-back` | link | `$ cd ../posts` / `projects` / `tools` | `layouts/partials/post-navigation.html` (top **and** bottom of every post), `layouts/projects/single.html`, `layouts/_default/tools-single.html` |
+| Previous / Next `.pagination-prev`, `.pagination-next` | link | `$ previous`, `$ next` | `layouts/_default/list.html` |
+| Page counter `.pagination-info` | text | `// page 2 of 4` (grey, like a code comment) | `layouts/_default/list.html` |
+| Send Message `.submit-btn` | button | `$ send message` | `layouts/_default/contact.html` |
+| Download Tool `.tool-footer-actions .download-link` | button | `$ download tool` | `layouts/_default/tools-single.html` |
+
+### How it works
+
+- **Labels come from the templates** ("Send Message", "Next", "Posts") and CSS lowercases them. **Prompts and the cursor are added by CSS** (`::before` / `::after`), so screen readers still read the plain label, not "dollar send message".
+- **Old icons stay in the markup but are hidden**: the chevron, the Previous/Next triangles and the Send Message paper plane. A future redesign needs CSS only.
+- **The old rules were removed from the templates.** `contact.html`, `list.html` and `tools-single.html` now hold a comment pointing here instead. Their `<style>` blocks load after `custom.css`, so any rule left there would override the prompt style (Send Message also used `!important`).
+- **Font:** JetBrains Mono, the same monospace font the site already uses for code blocks. It is loaded for every visitor by the `@import` on line 1 of `custom.css` (together with Inter for body text), so every visitor sees the same font. Consolas / Menlo are only fallbacks if Google Fonts can't be reached. See *Site fonts* below.
+- **Accessibility:** 44px minimum tap height; a visible focus indicator when reached by keyboard (red outline on prompt links, thin white inner line on prompt buttons and the category filter); the cursor doesn't blink for visitors with *reduce motion* turned on.
+
+### Controls
+
+All in the `:root` block at the top of the PROMPT CONTROLS section.
+
+| To change | Variable | Current value | Approx. line |
+|---|---|---|---|
+| Cursor character (all) | `--prompt-cursor` | `'_'` | 627 |
+| Link label colour | `--prompt-text` | `#000000` | 628 |
+| Prompt, cursor, underline, focus colour (all) | `--prompt-accent` | `#ff0000` | 629 |
+| Font (all) | `--prompt-font` | JetBrains Mono, then system monospace | 630 |
+| Text size (all) | `--prompt-size` | `13px` | 631 |
+| Minimum tap height (all) | `--prompt-tap` | `44px` | 632 |
+| Back button prompt | `--back-prompt` | `'$ cd ../'` | 635 |
+| Previous/Next prompt | `--pager-prompt` | `'$ '` | 636 |
+| Page counter prefix | `--pager-info-prefix` | `'// '` | 637 |
+| Send Message / Download prompt | `--action-prompt` | `'$ '` | 638 |
+| Button background | `--action-bg` | `#000000` | 641 |
+| Button text | `--action-text` | `#ffffff` | 642 |
+| Button background when pressed | `--action-bg-active` | `#1a1a1a` | 644 |
+| Button / filter background on hover | `--action-bg-hover` | `#141414` | 643 |
+| Button / filter keyboard-focus line | `--action-focus` | `rgba(255, 255, 255, 0.6)` | 645 |
+| Cursor blink speed | `animation: prompt-cursor-blink 1s` | `1s` | 796 |
+| Spacing around the back button (posts) | `.post-back-nav` margin/padding | `0 0 1.5rem` / `0 1rem` | 1076 |
+
+Search for `PROMPT CONTROLS` in `static/css/custom.css` if the line numbers have moved.
+
+### Common tasks
+
+| To | Do |
+|---|---|
+| PowerShell-style prompts | `--back-prompt: 'PS> cd ..\\';` and `--action-prompt: 'PS> ';` (a backslash must be doubled inside CSS strings) |
+| No cursor | `--prompt-cursor: '';` |
+| Keep the labels' original capitals | Remove `text-transform: lowercase;` from the shared base rule |
+| Light buttons instead of black | `--action-bg: #ffffff; --action-text: #000000; --action-bg-hover: #f2f2f2; --action-focus: rgba(0, 0, 0, 0.5);` |
+| Use a prompt link on a dark background | Set `--prompt-text: #ffffff;` on that area's wrapper, e.g. `.my-dark-area { --prompt-text: #fff; }` |
+| **Add another button or link to the style** | Add its selector to the matching lists in the PROMPT CONTROLS section: the shared base, `::before` (with its prompt), `::after`, hover/focus cursor, focus outline, reduced-motion, and then either the PROMPT LINKS or PROMPT BUTTONS group. Then delete any old rules for it in its template |
+| Add a new back button to a page type | Copy the `<a class="project-back">...</a>` markup from `layouts/projects/single.html`, change `href` and the label |
+
+### Not yet converted
+
+These buttons still use their own styles and could be added the same way:
+
+| Button | Template |
+|---|---|
+| CV download buttons (`.download-btn`: PDF, DOCX, TXT) | `layouts/shortcodes/cv-downloads.html` |
+| "View Project" on project tiles (`.project-btn`) | `layouts/projects/list.html` |
+| "Browse All Articles" (`.btn-primary`) | `layouts/_default/list.html` |
+| Tool page top actions (`.btn-primary`, `.btn-secondary`) | `layouts/_default/tools-single.html` |
+| Mobile menu button (`.menu__btn`) | `layouts/partials/menu.html` (theme); probably best left as is |
+
+### Rules to follow
+
+1. **Style controls in `custom.css`, never in a template's `<style>` block.** Template rules load later and win, which is why the old styles had to be removed.
+2. **Keep every selector list in step.** A control missing from one list (e.g. the hover-cursor list) gets odd states. This caught a bug once already in the links work (section 9).
+3. **Keep `--prompt-tap` at 44px or more.**
+4. **Don't remove the `:focus-visible` outline.** It's how keyboard users see where they are.
+
+### Testing
+
+| Page | Check |
+|---|---|
+| http://localhost:1313/posts/veeam/ | `$ cd ../posts` at the top **and** bottom |
+| http://localhost:1313/posts/page/2/ | `$ previous` · `// page 2 of 4` · `$ next`; stacks vertically on phones |
+| http://localhost:1313/contact/ | Black `$ send message` button; on hover a slight lift + cursor, **no red border** |
+| http://localhost:1313/tools/dark-reader/ | Black `$ download tool`, full width on phones; `$ cd ../tools` |
+| http://localhost:1313/projects/graylog/ | `$ cd ../projects` |
+| Any page, pressing `Tab` | Focus indicator and cursor on each control: red outline on links, thin white inner line on buttons and the filter |
+
+## 14. Sidebar Widgets and Category Filter
+---
+
+| | |
+|---|---|
+| Changed | 2026-11-25 |
+| Before | Theme widgets: rounded cards, bold uppercase titles, a sliding grey hover on items, counts in red brackets. Post-list filter: white box with a grey border, rounded on phones |
+| After | Same terminal look as the prompt controls (section 13), using the same `--prompt-*` colours and font |
+| Where | **PROMPT WIDGETS & FILTER** section in `static/css/custom.css` (around line 813), directly after PROMPT CONTROLS |
+| Status | Checked on the home page and post list at 1280–1400px and 375px; filter 44px tall; no sideways scrolling |
+
+### What changed
+
+| Element | Where it appears | Now shows |
+|---|---|---|
+| Widget titles `.widget__title` | Home page sidebar: Recent Posts, Categories, **and Service Status** (shared class) | `$ recent posts`, `$ categories`, `$ service status` in monospace, red `$` |
+| Widget links `.widget__link` | Recent Posts, Categories | red `›` marker; dotted red underline + blinking `_` on hover/focus. **Titles keep their capitals** (PowerShell, RClone) |
+| Widget counts `.widget__counter--bubble` | Categories | grey monospace `[9]` instead of red `(9)` |
+| Widget box `.widget` | All widgets | square corners, no shadow |
+| Article count `.results-count` | Post list | `// 33 articles` (grey, like a code comment) |
+| Category filter `.category-filter` | Post list and category pages | `$ cd [all categories ▾]`: black terminal box, red arrow, full width on phones |
+
+The filter uses `cd` because choosing a category opens that category's page.
+
+### How it works
+
+- **Widgets:** the markup and base styles come from the Mainroad theme (`themes/mainroad`, a git submodule of your fork). **The theme was not edited.** Its stylesheet loads before `custom.css`, so the rules here win without `!important`.
+- **Filter:** its old rules were **removed** from `layouts/_default/list.html` (a comment points here), because that template's `<style>` block loads after `custom.css` and would win.
+- **Long titles:** the `›` marker hangs in a left gutter, so wrapped lines line up under the text and the cursor follows the last word.
+- **Filter arrow:** drawn with two CSS gradients, so there's no image file. The opened list stays white with a red highlight for the selected item, because dropdown menus are drawn by the operating system and can't be fully styled.
+
+### Controls
+
+All in the `:root` block at the top of the PROMPT WIDGETS & FILTER section. Colours and font come from `--prompt-*` and `--action-*` in section 13.
+
+| To change | Variable | Current value | Approx. line |
+|---|---|---|---|
+| Widget title prompt | `--widget-title-prompt` | `'$ '` | 836 |
+| Item marker | `--widget-marker` | `'\203A'` (›); `''` = none | 837 |
+| Count brackets | `--widget-count-open` / `--widget-count-close` | `'['` / `']'` | 838 / 839 |
+| Line between items | `--widget-rule` | `#e5e5e5` | 840 |
+| Filter prompt | `--filter-prompt` | `'$ cd '` | 841 |
+| Article count prefix | `--filter-count-prefix` | `'// '` | 842 |
+| Filter width (desktop) | `--filter-width` | `240px` | 843 |
+
+Search for `PROMPT WIDGETS & FILTER` in `static/css/custom.css` if the line numbers have moved.
+
+### Common tasks
+
+| To | Do |
+|---|---|
+| Different marker, e.g. `>` or `-` | `--widget-marker: '>';` |
+| Per-widget title commands, e.g. `$ ls -t posts` | Override per widget: `.widget-recent .widget__title::before { content: '$ ls -t '; }` (the label text still comes from the theme) |
+| Light filter box instead of black | Change `--action-bg` / `--action-text` (also changes Send Message and Download Tool), or set them only on `.category-filter` |
+| Restore round bubbles | Delete the `/* counts: [9] */` rules |
+| Style a new sidebar widget | Use the theme's `widget`, `widget__title`, `widget__list`, `widget__item`, `widget__link` classes; it picks up this style automatically |
+
+### Rules to follow
+
+1. **Don't edit the theme** (`themes/mainroad`). Override it in `custom.css`, so the changes stay in this repo and survive theme updates.
+2. **Don't add filter styles back into `list.html`.**
+3. **Don't lowercase widget link text.** Post and category names contain product names whose capitals matter.
+
+### Testing
+
+| Page | Check |
+|---|---|
+| http://localhost:1313/ | `$ recent posts`, `$ categories`, `$ service status`; hover a long post title: cursor after the last word |
+| http://localhost:1313/posts/ | `// 33 articles` and `$ cd [all categories ▾]`; choosing a category opens its page |
+| http://localhost:1313/categories/security/ | Filter shows the current category |
+| Device mode (`F12`, `Ctrl+Shift+M`) | Filter full width under the count; no sideways scrolling |
+
+### Site fonts
+
+The site uses one matched pair of fonts everywhere, so the prompt style blends in without extra setup:
+
+| Font | Used for |
+|---|---|
+| **Inter** | Body text, headings, menu, post titles, widget links, CV text |
+| **JetBrains Mono** | Code blocks, inline code, all prompt links/buttons, widget titles, filter, CV labels and tags |
+
+**How they're loaded (changed 2026-11-25):** one `<link>` in the page `<head>`, written by `layouts/_default/baseof.html` from the `googleFontsLink` setting in `hugo.toml`:
+
+```toml
+[params]
+  googleFontsLink = "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+```
+
+| | Before | After |
+|---|---|---|
+| Fonts downloaded | Open Sans (unused) + Inter + JetBrains Mono | Inter + JetBrains Mono only |
+| How | theme's default `<link>` for Open Sans, plus an `@import` at the top of `custom.css`, plus a second `@import` in `resume.html` | one `<link>` in `<head>` |
+| Google Fonts stylesheet requests per page | 2 (3 on the resume) | 1 |
+
+A `<link>` in the head starts downloading as soon as the page starts loading. An `@import` inside a stylesheet only starts once that stylesheet has downloaded, so text appeared later.
+
+Rules near the top of `custom.css` apply them: `body, p, li, td, th, blockquote` use Inter, `code, pre, kbd, samp, .highlight` use JetBrains Mono. The prompt controls use JetBrains Mono through `--prompt-font`.
+
+### Managing fonts
+
+| To | Do |
+|---|---|
+| Add a weight (e.g. JetBrains Mono 700) | Edit the URL in `googleFontsLink`: `JetBrains+Mono:wght@400;500;700` |
+| Change the text font | Change `Inter` in `googleFontsLink` **and** in the `body, p, li, ...` rule in `custom.css` |
+| Change the code / prompt font | Change `JetBrains+Mono` in `googleFontsLink` **and** the `code, pre, ...` rule **and** `--prompt-font` |
+| Build a URL | Pick the fonts and weights at fonts.google.com; copy the `https://fonts.googleapis.com/css2?...` part |
+
+**Rules:**
+1. **Load fonts only through `googleFontsLink`.** Don't add `@import` of Google Fonts to `custom.css` or a template; it downloads the same file twice and slows the page.
+2. **Keep the URL starting with `https://fonts.googleapis.com/`.** `baseof.html` only writes the link if it does.
+3. **After changing fonts, check one page of each type** (home, post, resume, contact): in DevTools *Network*, filter by `fonts`; there should be one `css2?...` request.
