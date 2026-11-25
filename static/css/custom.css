@@ -130,7 +130,8 @@ body, p, li, td, th, blockquote {
   font-family: 'Inter', Helvetica, Arial, sans-serif !important;
 }
 
-code, pre, kbd, samp, .highlight {
+code, pre, kbd, samp, .highlight,
+.cm-editor .cm-scroller {   /* CodeMirror editor (codemirror shortcode) */
   font-family: 'JetBrains Mono', Consolas, "Courier New", monospace !important;
 }
 
@@ -1056,7 +1057,7 @@ nav.menu .menu__search input:focus {
     flex-shrink: 0;
     color: #ff0000;
     font-weight: 700;
-    font-family: monospace;
+    font-family: var(--prompt-font);
 }
 
 .project-warning__text {
@@ -1693,4 +1694,62 @@ article:where(.professional-post) table code {
     left: 0;
     font-family: var(--prompt-font);
     color: var(--prompt-accent);
+}
+
+
+/* =============================================================================
+   TOOL PAGE TEXT - body text of tool pages (_default/tools-single.html)
+   Same values as the post/project body in ARTICLE LAYOUT (.post-content), so
+   all long-form pages read the same: 17.6px text, line height 1.7, 768px
+   column, 28.8px light h2, 22.4px h3. The tool hero and buttons keep their
+   own design. Moved here from the template so a template <style> block can't
+   override it.
+   ============================================================================= */
+.tool-article {
+    max-width: 768px;
+    margin: 0 auto 3rem;
+    font-size: 1.1rem;
+    line-height: 1.7;
+    color: #000000;
+}
+
+.tool-article h2 {
+    margin: 2rem 0 1rem 0;
+    font-size: 1.8rem;
+    font-weight: 400;
+    color: #000000;
+}
+
+.tool-article h3 {
+    margin: 1.5rem 0 0.75rem 0;
+    font-size: 1.4rem;
+    font-weight: 500;
+    color: #000000;
+}
+
+.tool-article p {
+    margin-bottom: 1.5rem;
+}
+
+.tool-article ul,
+.tool-article ol {
+    margin-bottom: 1.5rem;
+    padding-left: 1.5rem;
+}
+
+.tool-article li {
+    margin-bottom: 0.5rem;
+}
+
+
+/* =============================================================================
+   BUILD PAGE - layouts/build.html (posts with layout: "build")
+   Body text uses ARTICLE LAYOUT through the professional-post class on its
+   <article>; the header, spec cards and performance grid keep their own
+   styles in the template. The theme draws square/circle bullets on every
+   dt/dd; the spec list is a label/value grid, so those bullets are removed.
+   ============================================================================= */
+.build-post .specs-list dt,
+.build-post .specs-list dd {
+    list-style: none;
 }

@@ -2,7 +2,7 @@
 
 How images are sized and centred across the site, why it was changed, and how to manage it: resizing everything at once, adding new layouts, handling odd images, and testing.
 
-Also covers the matching fix for **links inside post text** (section 9), a map of **where every setting lives** (section 10), the **site background** framework, currently plain black (section 11), the **resume page frame** (section 12), and the **terminal-style prompt controls**: back button, Previous/Next, Send Message, Download Tool (section 13), plus the **sidebar widgets and category filter** (section 14) and **site fonts**: what loads, from where, and how to change them (section 15), the **project front-matter standard** (section 16), and the **project layout migration** that makes project pages match posts (section 17).
+Also covers the matching fix for **links inside post text** (section 9), a map of **where every setting lives** (section 10), the **site background** framework, currently plain black (section 11), the **resume page frame** (section 12), and the **terminal-style prompt controls**: back button, Previous/Next, Send Message, Download Tool (section 13), plus the **sidebar widgets and category filter** (section 14) and **site fonts**: what loads, from where, and how to change them (section 15), the **project front-matter standard** (section 16), the **project layout migration** that makes project pages match posts (section 17), and the **font audit and body text alignment** across tool pages and the build post (section 18).
 
 | | |
 |---|---|
@@ -32,6 +32,7 @@ Also covers the matching fix for **links inside post text** (section 9), a map o
 15. Site fonts
 16. Project front matter
 17. Project layout migration (projects match posts)
+18. Font audit and body text alignment
 
 ## 1. What Was Wrong
 ---
@@ -65,6 +66,7 @@ No content files or front matter were changed.
 There are two kinds of image, each with its own rule.
 
 ### Main images (hero)
+---
 
 `featuredImage` on posts, `thumbnail` on projects, and the build page photo.
 
@@ -73,6 +75,7 @@ There are two kinds of image, each with its own rule.
 - The box is centred. Empty space around an image that isn't 16:9 is transparent, so it blends into the page background.
 
 ### Images inside post text (body)
+---
 
 Anything written in the markdown of a post, project or tool page.
 
@@ -81,6 +84,7 @@ Anything written in the markdown of a post, project or tool page.
 - `width: auto` overrides `width="600"`-style attributes written into raw `<img>` tags.
 
 ### Mobile first
+---
 
 The base values are for phones. One media query raises the limits for tablet and desktop:
 
@@ -91,6 +95,7 @@ The base values are for phones. One media query raises the limits for tablet and
 | Body image height | max **60%** of screen height | max **520px** |
 
 ### What it does not touch
+---
 
 These are fixed-size card layouts and are styled where they are defined:
 
@@ -108,6 +113,7 @@ These are fixed-size card layouts and are styled where they are defined:
 All sizing lives in the variables at the top of the UNIFIED IMAGE HANDLING section in `static/css/custom.css`.
 
 ### Make all images smaller or larger
+---
 
 Change the desktop values inside the media query:
 
@@ -124,10 +130,12 @@ Change the desktop values inside the media query:
 Leave the phone values (the first `:root` block) at `100%` unless you want images narrower than the column on phones.
 
 ### Change the main image shape
+---
 
 Change `aspect-ratio: 16 / 9;` in the `.featured-image img, ...` rule. For example `4 / 3` gives a taller box, `21 / 9` a shorter, wider one.
 
 ### Fill the box instead of fitting inside it
+---
 
 In the same rule, change `object-fit: scale-down;` to `object-fit: cover;`.
 
@@ -135,6 +143,7 @@ In the same rule, change `object-fit: scale-down;` to `object-fit: cover;`.
 - **Downside:** edges are cropped. Logos (Caddy, RClone, QT) will lose parts of their text. Check them before keeping this.
 
 ### Change corner rounding or spacing
+---
 
 | Variable | Controls | Default |
 |---|---|---|
@@ -142,6 +151,7 @@ In the same rule, change `object-fit: scale-down;` to `object-fit: cover;`.
 | `--img-gap` | Space above and below images | `1.5rem` |
 
 ### Add a new layout that shows a featured image
+---
 
 Wrap the image in a `featured-image` div. It picks up the unified rules automatically:
 
@@ -156,6 +166,7 @@ Wrap the image in a `featured-image` div. It picks up the unified rules automati
 For in-text images, wrap `{{ .Content }}` in an element with class `post-content` (or `post__content`).
 
 ### Add a new wrapper class to the unified rules
+---
 
 If a new template must use its own class name, add it to the matching selector list in `custom.css` instead of writing new sizing rules:
 
@@ -171,6 +182,7 @@ If a new template must use its own class name, add it to the matching selector l
 Remember to add it to the wrapper list (`.featured-image, .post__thumbnail, .build-image`) as well.
 
 ### One image needs to be an exception
+---
 
 There is no exception class yet. If one is needed, add a rule **after** the unified section in `custom.css`, for example:
 
@@ -189,6 +201,7 @@ Then use a raw `<img>` tag in the markdown so the class can be set:
 ```
 
 ### Best image sizes to upload
+---
 
 The CSS makes any image fit, but files load faster and look better when they are close to the size shown:
 
@@ -257,6 +270,7 @@ To switch the unified rules off without losing them, comment out the UNIFIED IMA
 ---
 
 ### Selectors
+---
 
 | Rule | Selectors | Applies to |
 |---|---|---|
@@ -265,6 +279,7 @@ To switch the unified rules off without losing them, comment out the UNIFIED IMA
 | Body image | `.post-content img`, `.post__content img`, `.tool-article img` | Width/height caps, centring, radius |
 
 ### Variables
+---
 
 | Variable | Phone | ≥ 768px | Used by |
 |---|---|---|---|
@@ -286,6 +301,7 @@ To switch the unified rules off without losing them, comment out the UNIFIED IMA
 | Status | Checked on all 53 pages: 426 of 428 plain links styled. The other 2 are on the Contact page, which keeps its own red on purpose |
 
 ### What it looks like
+---
 
 The style deliberately matches the existing post-list and search-result title links, but understated:
 
@@ -301,6 +317,7 @@ The faint underline at rest is the **only** intended difference. A title is obvi
 Long bare URLs also get `overflow-wrap: anywhere`, so they wrap instead of running off the screen on phones.
 
 ### What it applies to
+---
 
 A link is styled when **all** of these are true:
 
@@ -311,6 +328,7 @@ A link is styled when **all** of these are true:
 Not affected: nav menu, table of contents, sidebar widgets, footer, CVE banner, author box, home page cards, and the Contact page (styled in `layouts/_default/contact.html`).
 
 ### Common tasks
+---
 
 **Make the resting underline subtler or stronger:** change the last number (opacity) of `--content-link-rest-underline`. Below about `0.3` the dots get hard to see on white.
 
@@ -327,12 +345,14 @@ Not affected: nav menu, table of contents, sidebar widgets, footer, CVE banner, 
 **Exclude a specific link:** give it any class, e.g. `<a href="..." class="plain">`. It will then skip these rules.
 
 ### Rules to follow
+---
 
 1. **Never redefine `--link-color`, `--link-hover` or `--link-active` in a later `:root` block.** Variables are global: a later definition silently changes every link that uses them, including post-list titles. This happened once during this change and turned all list titles red.
 2. New link variables get their own name (e.g. `--content-link-...`), never reuse a `--link-*` name.
 3. Keep the three selector lists in step: same wrappers in rest, hover/focus and active.
 
 ### Testing
+---
 
 With `hugo server` running:
 
@@ -350,20 +370,20 @@ Everything is in **`static/css/custom.css`**. Line numbers drift as the file cha
 
 | To change | Search for | Setting | Current value | Approx. line |
 |---|---|---|---|---|
-| Link colour at rest (all text links) | `TEXT LINKS - shared standard` | `--link-color` | `#000000` | 154 |
-| Link hover colour (all text links) | `TEXT LINKS - shared standard` | `--link-hover` | `#ff0000` | 155 |
-| Link pressed colour (all text links) | `TEXT LINKS - shared standard` | `--link-active` | `#b91c1c` | 156 |
-| In-content resting underline | `IN-CONTENT LINKS` | `--content-link-rest-underline` | `rgba(255, 0, 0, 0.45)` | 1204 |
-| Which areas get in-content link styling | `IN-CONTENT LINKS` | the three selector lists | posts, projects, tools, project Links | 1207+ |
-| Main image width, phone | `UNIFIED IMAGE HANDLING` | `--img-hero-max` (first `:root`) | `100%` | 1135 |
-| Main image width, tablet/desktop | `UNIFIED IMAGE HANDLING` | `--img-hero-max` (inside `@media`) | `560px` | 1144 |
-| In-text image width, tablet/desktop | `UNIFIED IMAGE HANDLING` | `--img-body-max` | `680px` | 1145 |
-| In-text image max height | `UNIFIED IMAGE HANDLING` | `--img-body-max-h` | `60vh` phone / `520px` desktop | 1137 / 1146 |
-| Image corner rounding | `UNIFIED IMAGE HANDLING` | `--img-radius` | `8px` | 1138 |
-| Space above/below images | `UNIFIED IMAGE HANDLING` | `--img-gap` | `1.5rem` | 1139 |
+| Link colour at rest (all text links) | `TEXT LINKS - shared standard` | `--link-color` | `#000000` | 155 |
+| Link hover colour (all text links) | `TEXT LINKS - shared standard` | `--link-hover` | `#ff0000` | 156 |
+| Link pressed colour (all text links) | `TEXT LINKS - shared standard` | `--link-active` | `#b91c1c` | 157 |
+| In-content resting underline | `IN-CONTENT LINKS` | `--content-link-rest-underline` | `rgba(255, 0, 0, 0.45)` | 1205 |
+| Which areas get in-content link styling | `IN-CONTENT LINKS` | the three selector lists | posts, projects, tools, project Links | 1208+ |
+| Main image width, phone | `UNIFIED IMAGE HANDLING` | `--img-hero-max` (first `:root`) | `100%` | 1136 |
+| Main image width, tablet/desktop | `UNIFIED IMAGE HANDLING` | `--img-hero-max` (inside `@media`) | `560px` | 1145 |
+| In-text image width, tablet/desktop | `UNIFIED IMAGE HANDLING` | `--img-body-max` | `680px` | 1146 |
+| In-text image max height | `UNIFIED IMAGE HANDLING` | `--img-body-max-h` | `60vh` phone / `520px` desktop | 1138 / 1147 |
+| Image corner rounding | `UNIFIED IMAGE HANDLING` | `--img-radius` | `8px` | 1139 |
+| Space above/below images | `UNIFIED IMAGE HANDLING` | `--img-gap` | `1.5rem` | 1140 |
 | Main image box shape | `UNIFIED IMAGE HANDLING` | `aspect-ratio` in the hero `img` rule | `16 / 9` | — |
 | Fit vs. fill main images | `UNIFIED IMAGE HANDLING` | `object-fit` in the hero `img` rule | `scale-down` | — |
-| Phone/desktop breakpoint | `UNIFIED IMAGE HANDLING` | `@media (min-width: 48em)` | `768px` | 1142 |
+| Phone/desktop breakpoint | `UNIFIED IMAGE HANDLING` | `@media (min-width: 48em)` | `768px` | 1143 |
 
 Styled elsewhere, **not** controlled from these sections:
 
@@ -386,10 +406,11 @@ Styled elsewhere, **not** controlled from these sections:
 | Before this change | Flat black with a slowly drifting `#2b2b2b` dot grid |
 | Framework | A textured backdrop (film grain + vignette + dot grid) is built in and controlled by `--bg-*` variables. It's switched off, not deleted, so it can be turned back on by changing values only |
 | Chosen from | 4 textures were rendered on the live site: dots with depth, blueprint grid, grain + dots, CRT scanlines. Grain + dots was built in; red dots were also tested and rejected (they dilute the red accents) |
-| Where | **SITE BACKDROP** section in `static/css/custom.css` (around line 192) |
+| Where | **SITE BACKDROP** section in `static/css/custom.css` (around line 193) |
 | Status | Verified jet black on the home page at 1600px; drift paused, grain opacity 0 |
 
 ### How it works
+---
 
 The backdrop is drawn on two layers pinned to the screen, behind everything else (`z-index: -1`). They don't scroll with the page, and they only show in the margins beside the content container. On phones the content fills the screen, so the backdrop is mostly hidden there.
 
@@ -404,6 +425,7 @@ The backdrop is drawn on two layers pinned to the screen, behind everything else
 - `body.body` has a transparent background so the layers show through. Don't give the body a background colour or the backdrop disappears.
 
 ### Presets
+---
 
 Change only these variables at the top of the SITE BACKDROP section. Each line in the CSS also has its *textured* value in a comment.
 
@@ -418,6 +440,7 @@ Change only these variables at the top of the SITE BACKDROP section. Each line i
 The layers can be mixed freely, e.g. grain only (`--bg-grain-opacity: 1`, everything else as jet black) for a subtle textured black with no pattern.
 
 ### Fine-tuning (once texture is on)
+---
 
 | To | Change | Notes |
 |---|---|---|
@@ -430,6 +453,7 @@ The layers can be mixed freely, e.g. grain only (`--bg-grain-opacity: 1`, everyt
 | Change drift speed | `60s` in `animation: backdrop-drift` (line 225) | Higher = slower |
 
 ### Rules to follow
+---
 
 1. **Turn things off with the variables, don't delete the rules.** That keeps the framework intact for later.
 2. **Keep `--bg-dot-gap` and the keyframe distance equal.** The drift only loops seamlessly if it moves exactly one pattern repeat.
@@ -439,18 +463,19 @@ The layers can be mixed freely, e.g. grain only (`--bg-grain-opacity: 1`, everyt
 6. **Test on a wide screen.** At 1280px the margins are under 100px. Use 1600px or wider to judge a texture properly.
 
 ### Controls quick map
+---
 
 | To change | Variable | Current value | Approx. line |
 |---|---|---|---|
-| Backdrop colour | `--bg-base` | `#000000` | 207 |
-| Dot colour | `--bg-dot` | `transparent` (off) | 208 |
-| Dot spacing (keep in step with keyframes) | `--bg-dot-gap` | `22px` | 209 |
-| Edge vignette | `--bg-vignette` | `transparent` (off) | 210 |
-| Grain strength | `--bg-grain-opacity` | `0` (off) | 211 |
-| Dot drift on/off | `--bg-drift` | `paused` | 212 |
-| Grain texture (alpha `0.09`, frequency `0.85`) | `--bg-grain` | SVG data URL | 214 |
-| Drift distance | `@keyframes backdrop-drift` | `22px` | 246 |
-| Drift speed | `animation: backdrop-drift` | `60s` | 226 |
+| Backdrop colour | `--bg-base` | `#000000` | 208 |
+| Dot colour | `--bg-dot` | `transparent` (off) | 209 |
+| Dot spacing (keep in step with keyframes) | `--bg-dot-gap` | `22px` | 210 |
+| Edge vignette | `--bg-vignette` | `transparent` (off) | 211 |
+| Grain strength | `--bg-grain-opacity` | `0` (off) | 212 |
+| Dot drift on/off | `--bg-drift` | `paused` | 213 |
+| Grain texture (alpha `0.09`, frequency `0.85`) | `--bg-grain` | SVG data URL | 215 |
+| Drift distance | `@keyframes backdrop-drift` | `22px` | 247 |
+| Drift speed | `animation: backdrop-drift` | `60s` | 227 |
 
 Search for `SITE BACKDROP` in `static/css/custom.css` if the line numbers have moved.
 
@@ -467,6 +492,7 @@ Search for `SITE BACKDROP` in `static/css/custom.css` if the line numbers have m
 | Status | Measured in the browser: 12px on all sides at 1400px, 6px on all sides at 375px |
 
 ### How it works
+---
 
 - The white frame is the theme's own white `.wrapper` showing around the black `.cv`. Its thickness is just the wrapper's padding.
 - `.wrapper:has(> .primary > .cv)` targets "the wrapper that contains the CV". The theme gives the wrapper no page-specific class, so this avoids editing the theme's base template.
@@ -474,6 +500,7 @@ Search for `SITE BACKDROP` in `static/css/custom.css` if the line numbers have m
 - Mobile first in reverse: the base value is for tablet/desktop and the `@media (max-width: 580px)` block makes it thinner on phones. 580px matches the CV's existing phone breakpoint.
 
 ### Controls
+---
 
 | To change | Setting | Current value | Approx. line |
 |---|---|---|---|
@@ -483,6 +510,7 @@ Search for `SITE BACKDROP` in `static/css/custom.css` if the line numbers have m
 Reference values: `0` = no frame (CV edge to edge, black against the white page edge disappears), `4px` = hairline, `20px` / `25px` = the theme's original phone / desktop padding.
 
 ### Common tasks
+---
 
 | To | Do |
 |---|---|
@@ -492,6 +520,7 @@ Reference values: `0` = no frame (CV edge to edge, black against the white page 
 | Restore the theme's original look | Delete the whole **Page frame** block from the `<style>` section |
 
 ### Rules to follow
+---
 
 1. **Put spacing on the wrapper's padding only.** Don't add a margin back to `.cv`, or the top and bottom gaps will be thicker than the sides again.
 2. **Keep the `.cv` margin rule scoped** as `.wrapper:has(...) .cv`. That makes it outrank the base `.cv { margin: 2rem auto }` rule wherever it sits in the file.
@@ -507,10 +536,11 @@ Reference values: `0` = no frame (CV edge to edge, black against the white page 
 | After | One terminal-style look for all site controls, defined once in `custom.css` |
 | Chosen from | 4 back-button options rendered on the live site: solid block, outline-to-fill, **terminal** (chosen), breadcrumb. The other controls were then adapted to match |
 | Also fixed | Tap targets raised to 44px everywhere (back button was 28px); invalid `position: ;` in `.post-back-nav` replaced with `position: relative` |
-| Where | **PROMPT CONTROLS** section in `static/css/custom.css` (around line 603) |
+| Where | **PROMPT CONTROLS** section in `static/css/custom.css` (around line 604) |
 | Status | Checked on posts (both back buttons), projects, tools, contact and the post list, at 1280px and 375px; every control 44px tall |
 
 ### The two kinds of control
+---
 
 | Kind | Used for | Looks like | Hover / keyboard focus |
 |---|---|---|---|
@@ -518,6 +548,7 @@ Reference values: `0` = no frame (CV edge to edge, black against the white page 
 | **Prompt button** | Actions (do something) | black box, white monospace text, red `$` | background lifts slightly (`#141414`) + blinking red `_`; **no red border**. Keyboard focus: thin white line inside the box |
 
 ### Where each control appears
+---
 
 | Control | Kind | Shows | Template (markup) |
 |---|---|---|---|
@@ -528,6 +559,7 @@ Reference values: `0` = no frame (CV edge to edge, black against the white page 
 | Download Tool `.tool-footer-actions .download-link` | button | `$ download tool` | `layouts/_default/tools-single.html` |
 
 ### How it works
+---
 
 - **Labels come from the templates** ("Send Message", "Next", "Posts") and CSS lowercases them. **Prompts and the cursor are added by CSS** (`::before` / `::after`), so screen readers still read the plain label, not "dollar send message".
 - **Old icons stay in the markup but are hidden**: the chevron, the Previous/Next triangles and the Send Message paper plane. A future redesign needs CSS only.
@@ -536,34 +568,36 @@ Reference values: `0` = no frame (CV edge to edge, black against the white page 
 - **Accessibility:** 44px minimum tap height; a visible focus indicator when reached by keyboard (red outline on prompt links, thin white inner line on prompt buttons and the category filter); the cursor doesn't blink for visitors with *reduce motion* turned on.
 
 ### Controls
+---
 
 All in the `:root` block at the top of the PROMPT CONTROLS section.
 
 | To change | Variable | Current value | Approx. line |
 |---|---|---|---|
-| Cursor character (all) | `--prompt-cursor` | `'_'` | 627 |
-| Link label colour | `--prompt-text` | `#000000` | 628 |
-| Prompt, cursor, underline, focus colour (all) | `--prompt-accent` | `#ff0000` | 629 |
-| Font (all) | `--prompt-font` | JetBrains Mono, then system monospace | 630 |
-| Text size (all) | `--prompt-size` | `14px` (was 13px) | 631 |
+| Cursor character (all) | `--prompt-cursor` | `'_'` | 628 |
+| Link label colour | `--prompt-text` | `#000000` | 629 |
+| Prompt, cursor, underline, focus colour (all) | `--prompt-accent` | `#ff0000` | 630 |
+| Font (all) | `--prompt-font` | JetBrains Mono, then system monospace | 631 |
+| Text size (all) | `--prompt-size` | `14px` (was 13px) | 632 |
 | Text weight (all) | `--prompt-weight` | `500` | 632 |
 | Small mono text: counts, `// page 2 of 4`, `// 33 articles` | `--prompt-meta-size` | `13px` (was 12px) | 633 |
-| Minimum tap height (all) | `--prompt-tap` | `44px` | 634 |
-| Back button prompt | `--back-prompt` | `'$ cd ../'` | 637 |
-| Previous/Next prompt | `--pager-prompt` | `'$ '` | 638 |
-| Page counter prefix | `--pager-info-prefix` | `'// '` | 639 |
-| Send Message / Download prompt | `--action-prompt` | `'$ '` | 640 |
-| Button background | `--action-bg` | `#000000` | 643 |
-| Button text | `--action-text` | `#ffffff` | 644 |
-| Button background when pressed | `--action-bg-active` | `#1a1a1a` | 646 |
-| Button / filter background on hover | `--action-bg-hover` | `#141414` | 645 |
-| Button / filter keyboard-focus line | `--action-focus` | `rgba(255, 255, 255, 0.6)` | 647 |
-| Cursor blink speed | `animation: prompt-cursor-blink 1s` | `1s` | 798 |
-| Spacing around the back button (posts) | `.post-back-nav` margin/padding | `0 0 1.5rem` / `0 1rem` | 1080 |
+| Minimum tap height (all) | `--prompt-tap` | `44px` | 635 |
+| Back button prompt | `--back-prompt` | `'$ cd ../'` | 638 |
+| Previous/Next prompt | `--pager-prompt` | `'$ '` | 639 |
+| Page counter prefix | `--pager-info-prefix` | `'// '` | 640 |
+| Send Message / Download prompt | `--action-prompt` | `'$ '` | 641 |
+| Button background | `--action-bg` | `#000000` | 644 |
+| Button text | `--action-text` | `#ffffff` | 645 |
+| Button background when pressed | `--action-bg-active` | `#1a1a1a` | 647 |
+| Button / filter background on hover | `--action-bg-hover` | `#141414` | 646 |
+| Button / filter keyboard-focus line | `--action-focus` | `rgba(255, 255, 255, 0.6)` | 648 |
+| Cursor blink speed | `animation: prompt-cursor-blink 1s` | `1s` | 799 |
+| Spacing around the back button (posts) | `.post-back-nav` margin/padding | `0 0 1.5rem` / `0 1rem` | 1081 |
 
 Search for `PROMPT CONTROLS` in `static/css/custom.css` if the line numbers have moved.
 
 ### Common tasks
+---
 
 | To | Do |
 |---|---|
@@ -576,6 +610,7 @@ Search for `PROMPT CONTROLS` in `static/css/custom.css` if the line numbers have
 | Add a new back button to a page type | Copy the `<a class="project-back">...</a>` markup from `layouts/projects/single.html`, change `href` and the label |
 
 ### Not yet converted
+---
 
 These buttons still use their own styles and could be added the same way:
 
@@ -588,6 +623,7 @@ These buttons still use their own styles and could be added the same way:
 | Mobile menu button (`.menu__btn`) | `layouts/partials/menu.html` (theme); probably best left as is |
 
 ### Rules to follow
+---
 
 1. **Style controls in `custom.css`, never in a template's `<style>` block.** Template rules load later and win, which is why the old styles had to be removed.
 2. **Keep every selector list in step.** A control missing from one list (e.g. the hover-cursor list) gets odd states. This caught a bug once already in the links work (section 9).
@@ -595,6 +631,7 @@ These buttons still use their own styles and could be added the same way:
 4. **Don't remove the `:focus-visible` outline.** It's how keyboard users see where they are.
 
 ### Testing
+---
 
 | Page | Check |
 |---|---|
@@ -613,10 +650,11 @@ These buttons still use their own styles and could be added the same way:
 | Changed | 2026-11-25 |
 | Before | Theme widgets: rounded cards, bold uppercase titles, a sliding grey hover on items, counts in red brackets. Post-list filter: white box with a grey border, rounded on phones |
 | After | Same terminal look as the prompt controls (section 13), using the same `--prompt-*` colours and font |
-| Where | **PROMPT WIDGETS & FILTER** section in `static/css/custom.css` (around line 815), directly after PROMPT CONTROLS |
+| Where | **PROMPT WIDGETS & FILTER** section in `static/css/custom.css` (around line 816), directly after PROMPT CONTROLS |
 | Status | Checked on the home page and post list at 1280–1400px and 375px; filter 44px tall; no sideways scrolling |
 
 ### What changed
+---
 
 | Element | Where it appears | Now shows |
 |---|---|---|
@@ -630,6 +668,7 @@ These buttons still use their own styles and could be added the same way:
 The filter uses `cd` because choosing a category opens that category's page.
 
 ### How it works
+---
 
 - **Widgets:** the markup and base styles come from the Mainroad theme (`themes/mainroad`, a git submodule of your fork). **The theme was not edited.** Its stylesheet loads before `custom.css`, so the rules here win without `!important`.
 - **Filter:** its old rules were **removed** from `layouts/_default/list.html` (a comment points here), because that template's `<style>` block loads after `custom.css` and would win.
@@ -637,24 +676,26 @@ The filter uses `cd` because choosing a category opens that category's page.
 - **Filter arrow:** drawn with two CSS gradients, so there's no image file. The opened list stays white with a red highlight for the selected item, because dropdown menus are drawn by the operating system and can't be fully styled.
 
 ### Controls
+---
 
 All in the `:root` block at the top of the PROMPT WIDGETS & FILTER section. Colours and font come from `--prompt-*` and `--action-*` in section 13.
 
 | To change | Variable | Current value | Approx. line |
 |---|---|---|---|
-| Widget title prompt | `--widget-title-prompt` | `'$ '` | 838 |
+| Widget title prompt | `--widget-title-prompt` | `'$ '` | 839 |
 | Widget title size | `--widget-title-size` | `15px` (was 14px) | 839 |
 | Widget title weight | `--widget-title-weight` | `600` (was 500) | 840 |
-| Item marker | `--widget-marker` | `'\203A'` (›); `''` = none | 841 |
-| Count brackets | `--widget-count-open` / `--widget-count-close` | `'['` / `']'` | 842 / 843 |
-| Line between items | `--widget-rule` | `#e5e5e5` | 844 |
-| Filter prompt | `--filter-prompt` | `'$ cd '` | 845 |
-| Article count prefix | `--filter-count-prefix` | `'// '` | 846 |
-| Filter width (desktop) | `--filter-width` | `240px` | 847 |
+| Item marker | `--widget-marker` | `'\203A'` (›); `''` = none | 842 |
+| Count brackets | `--widget-count-open` / `--widget-count-close` | `'['` / `']'` | 843 / 844 |
+| Line between items | `--widget-rule` | `#e5e5e5` | 845 |
+| Filter prompt | `--filter-prompt` | `'$ cd '` | 846 |
+| Article count prefix | `--filter-count-prefix` | `'// '` | 847 |
+| Filter width (desktop) | `--filter-width` | `240px` | 848 |
 
 Search for `PROMPT WIDGETS & FILTER` in `static/css/custom.css` if the line numbers have moved.
 
 ### Common tasks
+---
 
 | To | Do |
 |---|---|
@@ -665,12 +706,14 @@ Search for `PROMPT WIDGETS & FILTER` in `static/css/custom.css` if the line numb
 | Style a new sidebar widget | Use the theme's `widget`, `widget__title`, `widget__list`, `widget__item`, `widget__link` classes; it picks up this style automatically |
 
 ### Rules to follow
+---
 
 1. **Don't edit the theme** (`themes/mainroad`). Override it in `custom.css`, so the changes stay in this repo and survive theme updates.
 2. **Don't add filter styles back into `list.html`.**
 3. **Don't lowercase widget link text.** Post and category names contain product names whose capitals matter.
 
 ### Testing
+---
 
 | Page | Check |
 |---|---|
@@ -707,6 +750,7 @@ A `<link>` in the head starts downloading as soon as the page starts loading. An
 Rules near the top of `custom.css` apply them: `body, p, li, td, th, blockquote` use Inter, `code, pre, kbd, samp, .highlight` use JetBrains Mono. The prompt controls use JetBrains Mono through `--prompt-font`.
 
 ### Matching the two fonts (changed 2026-11-25)
+---
 
 Inter and JetBrains Mono are built to the same proportions (measured at 100px: x-height 55 for both, cap height 73 for both). JetBrains Mono letters are about 11% wider because every character is the same width. So when the prompt elements looked "different", the cause was how they were set, not the font: they were **smaller, lighter and lowercase** next to 14px bold uppercase Inter.
 
@@ -732,6 +776,7 @@ The size steps match the Inter text beside them: the 14px meta line and menu, th
 **Rule:** when adding a new mono element next to Inter, use these settings rather than a fixed size, and keep mono at least weight 500 next to bold Inter.
 
 ### Managing fonts
+---
 
 | To | Do |
 |---|---|
@@ -756,6 +801,7 @@ The size steps match the Inter text beside them: the 14px meta line and menu, th
 | Status | Checked on localhost: order 10–60 on `/projects/`, every project page has a description, `/categories/tools/` lists posts only, and a fresh build's category counts dropped by one each (Tools, Infrastructure, Security 9 → 8; System Administration 7 → 6) |
 
 ### The standard
+---
 
 ```yaml
 ---
@@ -781,6 +827,7 @@ links:                         # optional: Links list at the bottom
 The first five fields match posts (`title`, `date`, `draft`, `author`, `description`); the rest are project-only.
 
 ### Field reference
+---
 
 | Field | Required | Used by | Notes |
 |---|---|---|---|
@@ -808,6 +855,7 @@ The first five fields match posts (`title`, `date`, `draft`, `author`, `descript
 | A `# Title` heading in the text | The page header already shows the title, so it would appear twice |
 
 ### Current projects
+---
 
 | Weight | Project | Category | Folder |
 |---|---|---|---|
@@ -823,6 +871,7 @@ The first five fields match posts (`title`, `date`, `draft`, `author`, `descript
 - Folder names mix styles, and `nfty` is a typo for ntfy. Renaming changes the URL; if done, add the old path as an alias so existing links keep working, e.g. `aliases: ["/projects/nfty/"]`.
 
 ### Adding a new project
+---
 
 ```powershell
 cd C:\Users\Administrator\Dev\Blog
@@ -839,6 +888,7 @@ This uses `archetypes/projects.md`: all fields are filled in with placeholders, 
 Use lowercase-hyphen folder names (`my-project`), which become clean URLs.
 
 ### Testing
+---
 
 | Page | Check |
 |---|---|
@@ -859,6 +909,7 @@ Use lowercase-hyphen folder names (`my-project`), which become clean URLs.
 | Status | Posts unchanged: **0 differences** in a before/after comparison of 14 snapshots (5 posts, home page, build page; desktop and phone). Projects now measure the same as posts (title 40px, body 17.6px, h2 28.8px, column 768px) |
 
 ### What changed
+---
 
 | File | Change |
 |---|---|
@@ -871,6 +922,7 @@ Use lowercase-hyphen folder names (`my-project`), which become clean URLs.
 | `archetypes/projects.md` | Allows `toc`; warns against a `# Title` heading in the text |
 
 ### How the shared styles are scoped
+---
 
 The moved rules use class names that other pages also use (`.post-title`, `.post-meta`, `.post-date`, `.post-category`, `.reading-time` on the home page cards and the build page), plus bare `article` / `article table` rules. To stop them leaking, every rule is limited to the article wrapper `.professional-post`, which both templates use:
 
@@ -883,6 +935,7 @@ The moved rules use class names that other pages also use (`.post-title`, `.post
 **`:where()` adds no specificity.** Each rule keeps exactly the weight it had in the template, and the section sits at the end of `custom.css`, which is where the template's `<style>` block used to apply. A first attempt with a plain `.professional-post` prefix made the rules stronger and changed code-block backgrounds and one paragraph's spacing on posts; `:where()` removed every difference.
 
 ### The project page now
+---
 
 Same structure and classes as a post, plus the project-only parts:
 
@@ -902,6 +955,7 @@ Same structure and classes as a post, plus the project-only parts:
 `.project-post` is there for project-only tweaks later; nothing uses it yet.
 
 ### Code blocks with no language
+---
 
 Found during the migration. The article styles give **every** `pre` and `code` a black background, but only syntax-highlighted blocks (` ```powershell `, ` ```bash `) get light text. A plain ` ``` ` fence produced black text on black, which looked like an empty box. Posts almost always set a language, so it only showed once projects used the same layout.
 
@@ -910,6 +964,7 @@ Fix (around line 1442): `:where(.professional-post) pre > code:not([class])` get
 Plain fences now display correctly, but naming a language is still better: it turns on syntax colouring. Use ` ```text ` for diagrams and output.
 
 ### Controls
+---
 
 | To change | Where |
 |---|---|
@@ -919,6 +974,7 @@ Plain fences now display correctly, but naming a language is still better: it tu
 | Back button target/label | Comes from the page's section (`.Section`) in `layouts/partials/post-navigation.html` |
 
 ### Rules to follow
+---
 
 1. **Don't put styles back into `_default/single.html` or `projects/single.html`.** That's what split posts and projects apart in the first place.
 2. **New article rules go in the ARTICLE LAYOUT section, scoped with `:where(.professional-post)`.** Without the scope they leak onto the home page and build page; without `:where()` they get stronger and can change posts.
@@ -927,6 +983,7 @@ Plain fences now display correctly, but naming a language is still better: it tu
 5. **`layouts/_default/professional.html` still has its own copy of these styles** in a `<style>` block. It wasn't changed; if that layout is still used, migrate it the same way.
 
 ### Testing
+---
 
 | Page | Check |
 |---|---|
@@ -935,3 +992,65 @@ Plain fences now display correctly, but naming a language is still better: it tu
 | http://localhost:1313/projects/webmin/ | Security warning box under the back button |
 | http://localhost:1313/ and the build page | Unchanged (they share some class names but aren't inside `.professional-post`) |
 | Device mode (`F12`, `Ctrl+Shift+M`) | No sideways scrolling on a project page |
+
+## 18. Font Audit and Body Text Alignment
+---
+
+| | |
+|---|---|
+| Changed | 2026-11-25 |
+| Goal | Two rules: **post text in a readable font, never monospace**, and **two font families at most** (Inter + JetBrains Mono), with the same body text on every long-form page |
+| Audit | Every page (55) measured in the browser: the font each piece of visible text actually renders in, and the paragraph size per page type |
+| Result before | Rule 1 kept (0 monospace paragraphs). Four labels fell back to a **third**, system monospace font (Consolas / Cascadia / SF Mono). Tool pages (16px) and the build post (14px) had different body text from posts and projects (17.6px) |
+| Result now | Only Inter and JetBrains Mono on all 55 pages. Posts, projects, tool pages and the build post all measure the same at 1280px and 375px |
+
+### The font rules (keep to these)
+
+1. **Inter** for everything read or navigated by: body text, headings, menu, titles, widget links, meta line.
+2. **JetBrains Mono** for "machine" text: code, CVE IDs, version tags, prompts, counts, filter.
+3. **Never monospace for paragraphs.** Equal-width letters are slower to read in long text.
+4. **No third font family.** Always reference the site mono as `var(--prompt-font)` (or put `'JetBrains Mono'` first). Never write a generic `monospace` or `ui-monospace` first: the browser silently picks the system font, which differs per operating system.
+
+### Third-font fallbacks fixed
+
+| Element | Where it showed | Cause | Fix |
+|---|---|---|---|
+| CVE banner IDs (`CVE-2026-103406`) | Every page | `ui-monospace` first in the font list | `"JetBrains Mono"` first, in `assets/css/cve-banner.css` |
+| Tool version tags (`v4.9.113`) | Tools list, 7 tool pages | `font-family: monospace` | `var(--prompt-font)` in `layouts/_default/tools.html` and `tools-single.html` |
+| Warning box "!" icon | Webmin project | `font-family: monospace` | `var(--prompt-font)` in `custom.css` (`.project-warning__icon`) |
+| Code editor (CodeMirror) | Caddy post | Editor sets no font, so the browser default was used | `.cm-editor .cm-scroller` added to the site's code-font rule in `custom.css` (around line 134) |
+
+### Body text aligned
+
+| Page type | Before | Now |
+|---|---|---|
+| Posts, projects | 17.6px, line height 1.7 | unchanged (the reference) |
+| Tool pages | 16px (15.2px on phones), h2 28px, 800px column | 17.6px, h2 28.8px, h3 22.4px, 768px column |
+| Build post | 14px, h2 24px with a grey line | 17.6px, h2 28.8px, h3 22.4px |
+
+**How:**
+
+- **Tool pages:** the article text rules were removed from `layouts/_default/tools-single.html` (a comment points here) and set in the **TOOL PAGE TEXT** section of `custom.css` (around line 1701), with the same values as the post body. The tool hero, badges and buttons keep their own design.
+- **Build post:** its `<article>` in `layouts/build.html` now has the classes `post professional-post build-post`, so its body text uses the shared **ARTICLE LAYOUT** (section 17). Its centred header, spec cards and performance grid keep their own styles in the template, which load later and win.
+- **Spec list:** the theme draws square/circle bullets on every `dt` / `dd`. They were already showing on the build post's label/value spec list and were removed in the **BUILD PAGE** section (around line 1746).
+
+### Checks run
+
+| Check | Result |
+|---|---|
+| Font audit, all 55 pages | Only Inter and JetBrains Mono (one hidden `<video>` fallback link excluded) |
+| Body text: post, project, tool page, build post at 1280px and 375px | All 17.6px / 1.7, h2 28.8px, h3 22.4px |
+| Comparison with the earlier baseline (posts, home page) | Only the expected changes: CVE IDs (new font) and the prompt sizing from section 15 |
+| Sideways scrolling on phones | None |
+
+### Testing after future changes
+
+Run the font check in DevTools on any page (Console), which lists every font in use:
+
+```js
+[...new Set([...document.querySelectorAll('body *')]
+  .filter(e => e.childNodes.length && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))
+  .map(e => getComputedStyle(e).fontFamily.split(',')[0].trim()))]
+```
+
+The result should only contain `Inter` and `"JetBrains Mono"`.

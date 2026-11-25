@@ -161,7 +161,7 @@
 .tool-version {
     color: #000000;
     font-size: 0.8rem;
-    font-family: monospace;
+    font-family: var(--prompt-font);   /* site monospace (JetBrains Mono) */
     order: 2;
 }
 
@@ -257,40 +257,8 @@
 }
 
 /* Tool Article - Mobile Optimized */
-.tool-article {
-    max-width: 800px;
-    margin: 0 auto 2rem;
-    line-height: 1.7;
-    color: #000000;
-    font-size: 0.95rem;
-}
-
-.tool-article h2 {
-    color: #000000;
-    font-weight: 400;
-    margin: 1.5rem 0 1rem;
-    font-size: 1.5rem;
-}
-
-.tool-article h3 {
-    color: #000000;
-    font-weight: 500;
-    margin: 1.25rem 0 0.75rem;
-    font-size: 1.25rem;
-}
-
-.tool-article p {
-    margin-bottom: 1rem;
-}
-
-.tool-article ul, .tool-article ol {
-    margin-bottom: 1rem;
-    padding-left: 1.25rem;
-}
-
-.tool-article li {
-    margin-bottom: 0.5rem;
-}
+/* Article text (.tool-article) is styled in static/css/custom.css,
+   section "TOOL PAGE TEXT", with the same values as posts and projects. */
 
 /* Tool Footer Actions - Mobile Optimized */
 .tool-footer-actions {
@@ -438,20 +406,6 @@
     .meta-group strong {
         min-width: 80px;
         font-size: 1rem;
-    }
-    
-    .tool-article {
-        font-size: 1rem;
-        margin-bottom: 3rem;
-    }
-    
-    .tool-article h2 {
-        font-size: 1.75rem;
-        margin: 2rem 0 1rem;
-    }
-    
-    .tool-article h3 {
-        font-size: 1.5rem;
     }
     
     .tool-footer-actions {
