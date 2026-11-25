@@ -1,12 +1,13 @@
 ---
 title: "Backup-UserData To External Drive"
-category: "System Administration"
-thumbnail: "/images/posts/backupscript.png"
+date: 2026-05-03
+draft: false
+author: "Andrew Jones"
+description: "Single-user PowerShell data preservation tool for pre-reimage and pre-swap workflows. NVMe-tuned Robocopy wrapper that captures profile data, browser state, OneDrive sync roots, Sage data, and Recycle Bins into a labelled folder structure on an external drive."
+category: "Automation"
 status: "Active"
 weight: 20
-date: 2026-05-03
-description: "Single-user PowerShell data preservation tool for pre-reimage and pre-swap workflows. NVMe-tuned Robocopy wrapper that captures profile data, browser state, OneDrive sync roots, Sage data, and Recycle Bins into a labelled folder structure on an external drive."
-categories: ["System Administration", "Tools"]
+thumbnail: "/images/posts/backupscript.png"
 tags: ["PowerShell", "Robocopy", "Windows", "Migration", "Reimage", "MSP", "Backup", "TransWiz"]
 toc: true
 links:
@@ -84,6 +85,8 @@ A short demonstration of the script in action — profile detection, destination
   Your browser does not support the HTML5 video element.
   <a href="/videos/projects/backup-userdata-simple-demo.mp4">Download the MP4 directly</a>.
 </video>
+
+
 
 ## Output Structure
 ---

@@ -1,10 +1,14 @@
 ---
 title: "Vault Watch - Obsidian Database MGMT"
-category: "Dev Ops"
-thumbnail: "/images/posts/Database.png"
+date: 2026-01-01
+draft: false
+author: "Andrew Jones"
+description: "SQL Server database with an HTML front end that tracks changes to an Obsidian vault over time, showing growth and comparative data sets to keep a large vault organised and prevent format drift."
+category: "DevOps"
 status: "Active"
 weight: 50
-date: "2026-01-01"
+thumbnail: "/images/posts/Database.png"
+tags: ["Obsidian", "SQL Server", "SSMS", "HTML"]
 ---
 
 Obsidian Vault MGMT

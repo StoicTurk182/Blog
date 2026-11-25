@@ -1,10 +1,14 @@
 ---
 title: "Webmin - Server Dashboard MGMT"
+date: 2026-01-01
+draft: false
+author: "Andrew Jones"
+description: "Browser-based admin panel for the OVH Debian VPS fleet, covering users, cron jobs, package updates, firewall rules and service status, behind an Nginx reverse proxy with Let's Encrypt TLS."
 category: "SysOps"
-thumbnail: "/images/posts/Webmin_project.png"
 status: "Active"
 weight: 30
-date: 2026-01-01
+thumbnail: "/images/posts/Webmin_project.png"
+tags: ["Webmin", "Debian", "Nginx", "Let's Encrypt", "VPS", "Linux"]
 warning: "Must be secured when deployed. Do not expose on the open web. Wrap the primary interface behind a VPN and TLS."
 ---
 

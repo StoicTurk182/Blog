@@ -1,10 +1,12 @@
+{{- /* Back button for posts and projects: links to the page's own section
+     (/posts/ or /projects/). Styled by PROMPT CONTROLS in custom.css. */ -}}
 <div class="post-back-nav">
-    <a href="/posts/" class="project-back">
+    <a href="{{ printf "/%s/" .Section | relURL }}" class="project-back">
         <span class="project-back__chevron">
             <svg viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg">
                 <polyline points="8,2 4,6 8,10"/>
             </svg>
         </span>
-        Posts
+        {{ .Section | humanize | title }}
     </a>
 </div>

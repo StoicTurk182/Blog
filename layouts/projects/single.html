@@ -1,62 +1,84 @@
 {{ define "main" }}
-<article class="post">
+{{- /*
+  Project page. Built on the same structure and classes as the post page
+  (layouts/_default/single.html) so both share the ARTICLE LAYOUT styles in
+  static/css/custom.css. Project-only parts: status in the meta line, the
+  security warning box, and the Links list from front matter.
+  Front matter standard: archetypes/projects.md
+*/ -}}
+<article class="professional-post project-post">
+    <header class="professional-header">
+        <div class="post-meta">
+            <span class="post-date">{{ .Date.Format "January 2006" }}</span>
+            {{ with .Params.status }}<span class="reading-time project-status">• {{ . }}</span>{{ end }}
+            {{ with .Params.category }}<span class="post-category">{{ . }}</span>{{ end }}
+        </div>
+        <h1 class="post-title">{{ .Title }}</h1>
+        {{ with .Description }}<p class="post-description">{{ . }}</p>{{ end }}
+        {{ with .Params.author }}
+        <div class="author-info">
+            <span class="author">By {{ . }}</span>
+        </div>
+        {{ end }}
+    </header>
 
-  <header class="post__header">
-    <h1 class="post__title">{{ .Title }}</h1>
-    <div class="post__meta meta">
-      {{ with .Params.category }}
-      <span class="meta__item">{{ . }}</span>
-      {{ end }}
-      {{ with .Params.status }}
-      <span class="meta__item">Status: {{ . }}</span>
-      {{ end }}
-      {{ with .Date }}
-      <span class="meta__item">{{ .Format "January 2006" }}</span>
-      {{ end }}
+    <span>{{ partial "post-navigation.html" . }}</span>
+
+    {{ with .Params.warning }}
+    <div class="project-warning">
+        <span class="project-warning__icon">!</span>
+        <p class="project-warning__text">
+            <span class="project-warning__label">Security Warning</span>
+            {{ . }}
+        </p>
     </div>
-  </header>
+    {{ end }}
 
-  {{ with .Params.warning }}
-  <div class="project-warning">
-      <span class="project-warning__icon">!</span>
-      <p class="project-warning__text">
-          <span class="project-warning__label">Security Warning</span>
-          {{ . }}
-      </p>
-  </div>
-  {{ end }}
+    {{ with .Params.thumbnail }}
+    <div class="featured-image">
+        <img src="{{ . }}" alt="{{ $.Title }}" />
+    </div>
+    {{ end }}
 
-  {{ with .Params.thumbnail }}
-  <div class="post__thumbnail">
-    <img src="{{ . }}" alt="{{ $.Title }}">
-  </div>
-  {{ end }}
+    {{ if .Params.toc }}
+    <aside class="toc">
+        <h2>Table of Contents</h2>
+        {{ .TableOfContents }}
+    </aside>
+    {{ end }}
 
-  <div class="post__content content">
-    {{ .Content }}
-  </div>
+    <div class="post-content">
+        {{ .Content }}
+    </div>
 
-  {{ with .Params.links }}
-  <div class="project-links">
-    <h3>Links</h3>
-    <ul>
-      {{ range . }}
-      <li><a href="{{ .url }}" target="_blank" rel="noopener">{{ .label }}</a></li>
-      {{ end }}
-    </ul>
-  </div>
-  {{ end }}
-
-  <div class="post__footer">
-    <a class="project-back" href="/projects/">
-      <span class="project-back__chevron">
-        <svg viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg">
-          <polyline points="8,2 4,6 8,10"/>
-        </svg>
-      </span>
-      Projects
-    </a>
-  </div>
-
+    {{ with .Params.links }}
+    <div class="project-links">
+        <h3>Links</h3>
+        <ul>
+            {{ range . }}
+            <li><a href="{{ .url }}" target="_blank" rel="noopener">{{ .label }}</a></li>
+            {{ end }}
+        </ul>
+    </div>
+    {{ end }}
 </article>
+
+<span>{{ partial "post-navigation.html" . }}</span>
+
+<!-- Author Bio Section -->
+{{ if and (.Site.Params.author) (.Site.Params.authorbio) }}
+<section class="author-section">
+    <div class="authorbox clearfix">
+        {{ if and (.Site.Params.authoravatar) (fileExists (printf "static/%s" .Site.Params.authoravatar)) }}
+        <figure class="authorbox__avatar">
+            <img alt="{{ .Site.Params.author }} avatar" src="{{ .Site.Params.authoravatar | relURL }}" class="avatar" height="90" width="90">
+        </figure>
+        {{ end }}
+        <div class="authorbox__content">
+            <h3 class="authorbox__name">{{ .Site.Params.author }}</h3>
+            <p class="authorbox__bio">{{ .Site.Params.authorbio }}</p>
+        </div>
+    </div>
+</section>
+{{ end }}
 {{ end }}

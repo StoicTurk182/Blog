@@ -1,39 +1,19 @@
 ---
 title: "ntfy - Server Alerts"
-category: "SysOps"
-thumbnail: "/images/posts/nfty_project.png"
-status: "Active"
-weight: 40
 date: 2026-01-01
 lastmod: 2026-05-05
+draft: false
+author: "Andrew Jones"
 description: "Self-hosted push notification stack deployed on vps-web, bound exclusively to Tailscale with TLS. Covers CrowdSec ban alerts, disk and service monitoring, SSH login detection, and sudo tracking via journald."
-categories: ["Infrastructure", "Security"]
+category: "SysOps"
+status: "Active"
+weight: 40
+thumbnail: "/images/posts/nfty_project.png"
 tags: ["ntfy", "Tailscale", "VPS", "SSH", "Monitoring", "Linux", "Bash", "CrowdSec", "journald"]
 toc: true
 links:
   - label: "GitHub - IT-Scripts Repository"
     url: "https://github.com/StoicTurk182/IT-Scripts"
----
-
-# ntfy - Server Alerts
-
-**Table of Contents**
-
-1. [Overview](#overview)
-2. [Stack](#stack)
-3. [Architecture](#architecture)
-4. [Deployment Summary](#deployment-summary)
-5. [Alert Channels](#alert-channels)
-6. [Monitoring Scripts](#monitoring-scripts)
-   1. [vps-monitor.sh](#vps-monitorsh)
-   2. [vps-activity.sh](#vps-activitysh)
-   3. [ntfy-alert.sh Helper](#ntfy-alertsh-helper)
-7. [CrowdSec Integration](#crowdsec-integration)
-8. [Certificate Management](#certificate-management)
-9. [Alert Reference](#alert-reference)
-10. [Known Issues and Lessons Learned](#known-issues-and-lessons-learned)
-11. [References](#references)
-
 ---
 
 Lightweight push notification layer deployed on vps-web, bound exclusively to the Tailscale network interface with a Tailscale-issued TLS certificate. No public exposure, no reverse proxy, no Firebase dependency.

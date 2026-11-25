@@ -2,7 +2,7 @@
 
 How images are sized and centred across the site, why it was changed, and how to manage it: resizing everything at once, adding new layouts, handling odd images, and testing.
 
-Also covers the matching fix for **links inside post text** (section 9), a map of **where every setting lives** (section 10), the **site background** framework, currently plain black (section 11), the **resume page frame** (section 12), and the **terminal-style prompt controls**: back button, Previous/Next, Send Message, Download Tool (section 13), plus the **sidebar widgets and category filter** (section 14).
+Also covers the matching fix for **links inside post text** (section 9), a map of **where every setting lives** (section 10), the **site background** framework, currently plain black (section 11), the **resume page frame** (section 12), and the **terminal-style prompt controls**: back button, Previous/Next, Send Message, Download Tool (section 13), plus the **sidebar widgets and category filter** (section 14) and **site fonts**: what loads, from where, and how to change them (section 15), the **project front-matter standard** (section 16), and the **project layout migration** that makes project pages match posts (section 17).
 
 | | |
 |---|---|
@@ -29,6 +29,9 @@ Also covers the matching fix for **links inside post text** (section 9), a map o
 12. Resume page frame
 13. Prompt controls (buttons and navigation)
 14. Sidebar widgets and category filter
+15. Site fonts
+16. Project front matter
+17. Project layout migration (projects match posts)
 
 ## 1. What Was Wrong
 ---
@@ -672,7 +675,8 @@ Search for `PROMPT WIDGETS & FILTER` in `static/css/custom.css` if the line numb
 | http://localhost:1313/categories/security/ | Filter shows the current category |
 | Device mode (`F12`, `Ctrl+Shift+M`) | Filter full width under the count; no sideways scrolling |
 
-### Site fonts
+## 15. Site Fonts
+---
 
 The site uses one matched pair of fonts everywhere, so the prompt style blends in without extra setup:
 
@@ -711,3 +715,194 @@ Rules near the top of `custom.css` apply them: `body, p, li, td, th, blockquote`
 1. **Load fonts only through `googleFontsLink`.** Don't add `@import` of Google Fonts to `custom.css` or a template; it downloads the same file twice and slows the page.
 2. **Keep the URL starting with `https://fonts.googleapis.com/`.** `baseof.html` only writes the link if it does.
 3. **After changing fonts, check one page of each type** (home, post, resume, contact): in DevTools *Network*, filter by `fonts`; there should be one `css2?...` request.
+
+## 16. Project Front Matter
+---
+
+| | |
+|---|---|
+| Changed | 2026-11-25 |
+| Problem | The 6 projects used three different front-matter patterns. Three had no `description` (empty search-engine description), Intune had no `weight` (sorted last), and two set `categories:`, which listed them on post category pages and in the home-page category counts |
+| Fix | One standard for all projects, plus a Hugo archetype (`archetypes/projects.md`) so new projects start in that format |
+| Status | Checked on localhost: order 10–60 on `/projects/`, every project page has a description, `/categories/tools/` lists posts only, and a fresh build's category counts dropped by one each (Tools, Infrastructure, Security 9 → 8; System Administration 7 → 6) |
+
+### The standard
+
+```yaml
+---
+title: "Graylog Log Management"
+date: 2026-01-01
+lastmod: 2026-05-05            # optional, when updated
+draft: false
+author: "Andrew Jones"
+description: "One or two sentences: shown to search engines and in site search."
+category: "SysOps"             # card label: SysOps / DevOps / Endpoint / Automation
+status: "Active"               # Active / Paused / Archived
+weight: 10                     # order on /projects/, lower = first
+thumbnail: "/images/posts/Graylogs_Project.png"
+tags: ["Graylog", "Elasticsearch", "MongoDB"]
+toc: false                     # true = automatic table of contents (long projects)
+warning: "..."                 # optional: red security-warning box
+links:                         # optional: Links list at the bottom
+  - label: "GitHub - IT-Scripts Repository"
+    url: "https://github.com/StoicTurk182/IT-Scripts"
+---
+```
+
+The first five fields match posts (`title`, `date`, `draft`, `author`, `description`); the rest are project-only.
+
+### Field reference
+
+| Field | Required | Used by | Notes |
+|---|---|---|---|
+| `title` | yes | page heading, card | |
+| `date` | yes | page header ("January 2026") | No quotes |
+| `lastmod` | optional | search engines | |
+| `draft` | yes | Hugo | `true` hides the project from the built site |
+| `author` | yes | consistency with posts | |
+| `description` | **yes** | `<meta name="description">`, site search | Without it the search-engine description is empty |
+| `category` | yes | card label and page header | One of: `SysOps`, `DevOps`, `Endpoint`, `Automation` |
+| `status` | yes | page header ("Status: Active") | `Active`, `Paused` or `Archived` |
+| `weight` | **yes** | order on `/projects/` | Lower first. Missing = sorted last |
+| `thumbnail` | yes | project page image and card | Projects use `thumbnail`, **not** `featuredImage` |
+| `tags` | optional | `/tags/` pages | Not shown on the project page |
+| `toc` | optional | automatic **Table of Contents** box from the `##` headings | Use on long projects (ntfy, Backup, Intune have it). Works since the layout migration (section 17); never hand-write a TOC in the text |
+| `warning` | optional | red warning box under the header | e.g. Webmin |
+| `links` | optional | **Links** list at the bottom | |
+
+**Never add to a project:**
+
+| Field | Why |
+|---|---|
+| `categories` (plural) | It's a Hugo taxonomy: the project would appear on post category pages and be counted in the home-page Categories widget |
+| `featuredImage`, `readingTime`, `socialShare`, `authorBio` | Post-only; the project layout doesn't use them |
+| A `# Title` heading in the text | The page header already shows the title, so it would appear twice |
+
+### Current projects
+
+| Weight | Project | Category | Folder |
+|---|---|---|---|
+| 10 | Graylog Log Management | SysOps | `content/projects/graylog/` |
+| 20 | Backup-UserData To External Drive | Automation | `content/projects/Power External Drive Backup Automation/` |
+| 30 | Webmin - Server Dashboard MGMT | SysOps | `content/projects/webmin/` |
+| 40 | ntfy - Server Alerts | SysOps | `content/projects/nfty/` |
+| 50 | Vault Watch - Obsidian Database MGMT | DevOps | `content/projects/Vault Watch - Obsidian Database MGMT/` |
+| 60 | Intune Win32 Bulk Packaging Tool | Endpoint | `content/projects/Intune Win32 Package Management/` |
+
+**Known leftovers, not changed:**
+- Graylog, Webmin and Vault Watch still have the placeholder date `2026-01-01`. Replace with the real start date when known.
+- Folder names mix styles, and `nfty` is a typo for ntfy. Renaming changes the URL; if done, add the old path as an alias so existing links keep working, e.g. `aliases: ["/projects/nfty/"]`.
+
+### Adding a new project
+
+```powershell
+cd C:\Users\Administrator\Dev\Blog
+hugo new content projects/my-project/index.md
+```
+
+This uses `archetypes/projects.md`: all fields are filled in with placeholders, `draft: true`, and a comment in the file lists the allowed values. Then:
+
+1. Write the `description` and pick `category`, `status` and `weight`.
+2. Put the image in `static/images/posts/` and set `thumbnail`.
+3. Delete `links` if not needed; add `warning` if needed.
+4. Set `draft: false` when ready.
+
+Use lowercase-hyphen folder names (`my-project`), which become clean URLs.
+
+### Testing
+
+| Page | Check |
+|---|---|
+| http://localhost:1313/projects/ | Cards in weight order, labels from the fixed list |
+| Each project page | Header shows category, status and date; view page source and check `<meta name="description">` is filled |
+| http://localhost:1313/categories/tools/ | No projects listed |
+| Home page Categories widget | Counts include posts only. **Restart `hugo server`** after front-matter changes: the running server can keep showing old counts |
+
+## 17. Project Layout Migration (Projects Match Posts)
+---
+
+| | |
+|---|---|
+| Changed | 2026-11-25 |
+| Problem | Project pages looked different from posts even after the front-matter fix (section 16): 14px text instead of 17.6px, bold headings, a 1030px text column instead of 768px, no description or author, no table of contents, back button only at the bottom, and a plain unstyled **Links** list |
+| Root cause | Hugo uses `layouts/projects/single.html` for anything under `content/projects/`. That template was built on the theme's plain classes (`.post`, `.post__content`), while all post styling lived in a `<style>` block **inside** `layouts/_default/single.html`, so it only ever loaded on posts |
+| Fix | Moved the post styles into `custom.css` (shared), rebuilt the project template on the post structure, cleaned the project text, and fixed code blocks with no language |
+| Status | Posts unchanged: **0 differences** in a before/after comparison of 14 snapshots (5 posts, home page, build page; desktop and phone). Projects now measure the same as posts (title 40px, body 17.6px, h2 28.8px, column 768px) |
+
+### What changed
+
+| File | Change |
+|---|---|
+| `layouts/_default/single.html` | The ~390-line `<style>` block was **removed**; a comment points to `custom.css` |
+| `static/css/custom.css` | New section **ARTICLE LAYOUT - posts and projects** (around line 1240): the moved post styles. New section **PROJECT LINKS BOX** (around line 1647) |
+| `layouts/projects/single.html` | Rebuilt on the post structure (see below) |
+| `layouts/partials/post-navigation.html` | The back button now links to the page's own section: `$ cd ../posts` on posts, `$ cd ../projects` on projects |
+| `content/projects/nfty/index.md` | Removed the duplicate `# ntfy - Server Alerts` heading and the 23-line hand-written table of contents |
+| ntfy, Backup, Intune `index.md` | `toc: true` (automatic table of contents) |
+| `archetypes/projects.md` | Allows `toc`; warns against a `# Title` heading in the text |
+
+### How the shared styles are scoped
+
+The moved rules use class names that other pages also use (`.post-title`, `.post-meta`, `.post-date`, `.post-category`, `.reading-time` on the home page cards and the build page), plus bare `article` / `article table` rules. To stop them leaking, every rule is limited to the article wrapper `.professional-post`, which both templates use:
+
+| Original rule (in the template) | Now (in `custom.css`) |
+|---|---|
+| `.post-content h2` | `:where(.professional-post) .post-content h2` |
+| `article table` | `article:where(.professional-post) table` |
+| `.professional-post ...` | unchanged |
+
+**`:where()` adds no specificity.** Each rule keeps exactly the weight it had in the template, and the section sits at the end of `custom.css`, which is where the template's `<style>` block used to apply. A first attempt with a plain `.professional-post` prefix made the rules stronger and changed code-block backgrounds and one paragraph's spacing on posts; `:where()` removed every difference.
+
+### The project page now
+
+Same structure and classes as a post, plus the project-only parts:
+
+| Part | Post | Project |
+|---|---|---|
+| Wrapper | `<article class="professional-post">` | `<article class="professional-post project-post">` |
+| Meta line | date · reading time · category | **month and year · status · category** |
+| Title, description, "By …" | yes | yes (description from front matter) |
+| Back button | top and bottom | top and bottom |
+| Security warning box | – | from `warning:` |
+| Image | `featuredImage` in `.featured-image` | `thumbnail` in `.featured-image` (same frame) |
+| Table of contents | `toc: true` | `toc: true` |
+| Body | `.post-content` | `.post-content` |
+| Links box | – | from `links:`: `$ links` heading, `›` markers, in-content link style |
+| Author box | yes | yes (same markup as posts) |
+
+`.project-post` is there for project-only tweaks later; nothing uses it yet.
+
+### Code blocks with no language
+
+Found during the migration. The article styles give **every** `pre` and `code` a black background, but only syntax-highlighted blocks (` ```powershell `, ` ```bash `) get light text. A plain ` ``` ` fence produced black text on black, which looked like an empty box. Posts almost always set a language, so it only showed once projects used the same layout.
+
+Fix (around line 1442): `:where(.professional-post) pre > code:not([class])` gets the same light text (`#f8f8f2`). Highlighted code always has a `language-*` class and inline code isn't inside `<pre>`, so neither is affected. Inline code stays red on black, as on posts.
+
+Plain fences now display correctly, but naming a language is still better: it turns on syntax colouring. Use ` ```text ` for diagrams and output.
+
+### Controls
+
+| To change | Where |
+|---|---|
+| Post **and** project typography, TOC box, tables, code blocks | **ARTICLE LAYOUT** section in `custom.css` (around line 1240). One change applies to both |
+| Links box | **PROJECT LINKS BOX** section (around line 1647); it reuses `--widget-title-prompt`, `--widget-marker` and `--widget-rule` from section 14 |
+| Project-only styling | Add rules for `.project-post ...` after the ARTICLE LAYOUT section |
+| Back button target/label | Comes from the page's section (`.Section`) in `layouts/partials/post-navigation.html` |
+
+### Rules to follow
+
+1. **Don't put styles back into `_default/single.html` or `projects/single.html`.** That's what split posts and projects apart in the first place.
+2. **New article rules go in the ARTICLE LAYOUT section, scoped with `:where(.professional-post)`.** Without the scope they leak onto the home page and build page; without `:where()` they get stronger and can change posts.
+3. **Keep both templates on the same classes** (`professional-post`, `professional-header`, `post-meta`, `post-title`, `post-description`, `featured-image`, `toc`, `post-content`).
+4. **Don't hand-write a table of contents or a `# Title` in project text.** Use `toc: true`; the page header already shows the title.
+5. **`layouts/_default/professional.html` still has its own copy of these styles** in a `<style>` block. It wasn't changed; if that layout is still used, migrate it the same way.
+
+### Testing
+
+| Page | Check |
+|---|---|
+| http://localhost:1313/posts/veeam/ | Looks as before: header, TOC, `$ cd ../posts` top and bottom |
+| http://localhost:1313/projects/nfty/ | Same header style as a post, description, TOC box, `$ cd ../projects` top and bottom, `$ links` box, author box; architecture diagram shows light text on black |
+| http://localhost:1313/projects/webmin/ | Security warning box under the back button |
+| http://localhost:1313/ and the build page | Unchanged (they share some class names but aren't inside `.professional-post`) |
+| Device mode (`F12`, `Ctrl+Shift+M`) | No sideways scrolling on a project page |
