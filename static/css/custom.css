@@ -188,19 +188,52 @@ code, pre, kbd, samp, .highlight {
 }
 
 /* =============================================================================
-   SITE BACKDROP - slow drifting dot grid
-   Drawn on a layer pinned to the screen, so it stays still while the
-   page scrolls. Shows in the page margins beside the content container.
+   SITE BACKDROP - framework for a textured background
+   CURRENTLY SET TO PLAIN JET BLACK: dots, grain and vignette are all off.
+   To bring the texture back, use the "textured" values in the comments.
+
+   Two layers pinned to the screen, so they stay still while the page
+   scrolls. Shows in the page margins beside the content container.
+
+     html::before  base colour + vignette + dot grid  (can drift slowly)
+     html::after   film-grain noise                    (static: drifting
+                                                        grain looks like
+                                                        TV static)
+
+   Controls: the --bg-* variables below. Docs: DOCS/unified-image-handling.md
    ============================================================================= */
+:root {
+    --bg-base: #000000;                         /* backdrop colour            textured: #070707 */
+    --bg-dot: transparent;                      /* dot colour                 textured: #2b2b2b */
+    --bg-dot-gap: 22px;                         /* dot spacing; must match backdrop-drift distance */
+    --bg-vignette: transparent;                 /* edge darkening             textured: rgba(0, 0, 0, 0.85) */
+    --bg-grain-opacity: 0;                      /* 0 = no grain, 1 = full     textured: 1 */
+    --bg-drift: paused;                         /* dot drift on/off           textured: running */
+    /* Grain: SVG fractal noise, white at 9% alpha (the 0.09 in the matrix) */
+    --bg-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
 html::before {
     content: '';
     position: fixed;
-    inset: -22px;
+    inset: calc(var(--bg-dot-gap) * -1);
     z-index: -1;
-    background-color: #000000;
-    background-image: radial-gradient(circle, #2b2b2b 1px, transparent 1px);
-    background-size: 22px 22px;
+    background:
+        radial-gradient(ellipse at center, transparent 35%, var(--bg-vignette) 100%),
+        radial-gradient(circle, var(--bg-dot) 1px, transparent 1px) 0 0 / var(--bg-dot-gap) var(--bg-dot-gap),
+        var(--bg-base);
     animation: backdrop-drift 60s linear infinite;
+    animation-play-state: var(--bg-drift);      /* paused while there is nothing to move */
+    pointer-events: none;
+}
+
+html::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--bg-grain);
+    opacity: var(--bg-grain-opacity);
     pointer-events: none;
 }
 
@@ -381,18 +414,8 @@ nav.menu .menu__search input:focus {
     padding: 25px;
 }
 
-/* === Project Detail Page - Thumbnail === */
-.post__thumbnail {
-    text-align: left;
-    margin: 0 0 24px 0;
-}
-
-.post__thumbnail img {
-    display: inline-block;
-    max-width: 600px;
-    width: 100%;
-    height: auto;
-}
+/* === Project Detail Page - Thumbnail ===
+   Sizing now lives in "UNIFIED IMAGE HANDLING" at the end of this file. */
 
 /* Grid layout */
 .projects-grid {
@@ -706,4 +729,125 @@ nav.menu .menu__search input:focus {
         display: block;
         margin: 0 15px 10px 0;
     }
+}
+
+/* =============================================================
+   UNIFIED IMAGE HANDLING  (mobile-first)
+   -------------------------------------------------------------
+   Every post and project image is sized from here.
+   To resize the whole site, change the variables below.
+
+   HERO  = featuredImage (posts), thumbnail (projects), build page
+   BODY  = images written inside the markdown of a post or page
+
+   Not covered (on purpose, these are fixed-size card layouts):
+   home page .post-thumb, tools .card-thumb, projects grid tiles,
+   tool logo .tool-image, author avatar.
+   ============================================================= */
+:root {
+    --img-hero-max: 100%;   /* mobile: use the full column */
+    --img-body-max: 100%;
+    --img-body-max-h: 60vh; /* keeps tall screenshots from filling a phone screen */
+    --img-radius: 8px;
+    --img-gap: 1.5rem;
+}
+
+@media (min-width: 48em) {      /* tablet and up (768px+) */
+    :root {
+        --img-hero-max: 560px;
+        --img-body-max: 680px;
+        --img-body-max-h: 520px;
+    }
+}
+
+/* --- HERO: the same 16:9 frame on every page --- */
+.featured-image,
+.post__thumbnail,
+.build-image {
+    margin: var(--img-gap) auto;
+    text-align: center;
+}
+
+.featured-image img,
+.post__thumbnail img,
+.build-image img {
+    display: block;
+    width: 100%;
+    max-width: var(--img-hero-max);
+    height: auto;
+    aspect-ratio: 16 / 9;     /* same box shape whatever the source image is */
+    object-fit: scale-down;   /* fit inside the box: no cropping, never enlarges small logos */
+    margin-inline: auto;
+}
+
+/* --- BODY: centred, capped, never stretched --- */
+.post-content img,
+.post__content img,
+.tool-article img {
+    display: block;
+    width: auto;              /* overrides width="600"-style attributes */
+    max-width: min(100%, var(--img-body-max));
+    height: auto;
+    max-height: var(--img-body-max-h);
+    object-fit: contain;
+    margin: var(--img-gap) auto;
+    border-radius: var(--img-radius);
+}
+
+
+/* =============================================================
+   IN-CONTENT LINKS
+   -------------------------------------------------------------
+   Mainroad resets all links to black/no underline and only
+   restores the highlight under ".content a". Post layouts wrap
+   the body in ".post-content", so their links looked like text.
+
+   a:not([class]) = plain links only (markdown links and raw
+   <a href> tags), plus the project "Links" list. Buttons/cards
+   always have a class, so they keep their own styling. Links
+   wrapping an image are skipped.
+
+   Follows the "TEXT LINKS - shared standard" near the top of
+   this file (same colours, dotted underline, hover/active).
+   Only difference: the dotted underline is faintly visible at
+   rest, because a link inside a paragraph has nothing else to
+   show it is clickable. Do NOT redefine --link-* here.
+   ============================================================= */
+:root {
+    --content-link-rest-underline: rgba(255, 0, 0, 0.45);
+}
+
+.post-content a:not([class]):not(:has(img)),
+.post__content a:not([class]):not(:has(img)),
+.tool-article a:not([class]):not(:has(img)),
+.project-links a:not([class]):not(:has(img)) {
+    color: var(--link-color);
+    font-weight: inherit;
+    text-decoration-line: underline;
+    text-decoration-style: dotted;
+    text-decoration-color: var(--content-link-rest-underline);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    overflow-wrap: anywhere;        /* long raw URLs wrap on phones */
+    transition: color 0.2s ease, text-decoration-color 0.2s ease;
+}
+
+.post-content a:not([class]):not(:has(img)):hover,
+.post-content a:not([class]):not(:has(img)):focus-visible,
+.post__content a:not([class]):not(:has(img)):hover,
+.post__content a:not([class]):not(:has(img)):focus-visible,
+.tool-article a:not([class]):not(:has(img)):hover,
+.tool-article a:not([class]):not(:has(img)):focus-visible,
+.project-links a:not([class]):not(:has(img)):hover,
+.project-links a:not([class]):not(:has(img)):focus-visible {
+    color: var(--link-hover);
+    text-decoration-color: var(--link-hover);
+}
+
+.post-content a:not([class]):not(:has(img)):active,
+.post__content a:not([class]):not(:has(img)):active,
+.tool-article a:not([class]):not(:has(img)):active,
+.project-links a:not([class]):not(:has(img)):active {
+    color: var(--link-active);
+    text-decoration-color: var(--link-active);
 }

@@ -11,6 +11,28 @@
     background: #000000;
   }
 
+  /* ── Page frame: thin, even white border ──
+     The theme's white .wrapper frames the black CV. Its padding plus the
+     CV's own 2rem top margin made the gap above the CV roughly double the
+     sides. The CV's margin is removed and the wrapper padding is the same
+     on all four sides, so the frame is uniform.
+     This <style> block only loads on the resume page.
+     --cv-frame: thickness of the white frame
+                 (0 = none; theme default was 20px phone / 25px desktop) */
+  .wrapper:has(> .primary > .cv) {
+    --cv-frame: 12px;               /* tablet / desktop */
+    padding: var(--cv-frame);
+  }
+  .wrapper:has(> .primary > .cv) .cv {
+    margin: 0 auto;
+  }
+
+  @media (max-width: 580px) {
+    .wrapper:has(> .primary > .cv) {
+      --cv-frame: 6px;              /* phones */
+    }
+  }
+
   /* ── Header ── */
   .cv-header {
     padding: 2.5rem 0 1.75rem;

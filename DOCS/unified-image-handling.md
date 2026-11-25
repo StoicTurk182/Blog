@@ -1,0 +1,493 @@
+# Unified Image Handling
+
+How images are sized and centred across the site, why it was changed, and how to manage it: resizing everything at once, adding new layouts, handling odd images, and testing.
+
+Also covers the matching fix for **links inside post text** (section 9), a map of **where every setting lives** (section 10), the **site background** framework, currently plain black (section 11), and the **resume page frame** (section 12).
+
+| | |
+|---|---|
+| Changed | 2026-11-25 |
+| Problem | Featured images, project thumbnails and in-post images were all different sizes, and some were left-aligned |
+| Root cause | No CSS for `.featured-image` on the main post layout; separate, conflicting rules copied into individual templates |
+| Fix | One mobile-first rule set driven by CSS variables, at the end of `static/css/custom.css` |
+| Status | Tested at 375px (phone emulation) and 1280px on posts, projects and the build page |
+
+## Contents
+---
+
+1. What was wrong
+2. What changed
+3. How it works
+4. Managing it: common tasks
+5. Rules to follow
+6. Testing a change
+7. Rolling back
+8. Reference: selectors and variables
+9. In-content links
+10. Where the controls are
+11. Site background
+12. Resume page frame
+
+## 1. What Was Wrong
+---
+
+Images reached the page through several templates, each with its own idea of sizing:
+
+| Where | Front matter | Before |
+|---|---|---|
+| Post pages (`layouts/_default/single.html`) | `featuredImage` | **No CSS at all.** Images showed at their real size, up to the column width. Small logos were tiny and big photos filled the page |
+| Project pages (`layouts/projects/single.html`) | `thumbnail` | `max-width: 600px`, **left-aligned** |
+| Professional layout (`layouts/_default/professional.html`) | `featuredImage` | Own `<style>` copy: 100% width, centred, 12px radius |
+| Build page (`layouts/build.html`) | hard-coded | Own `<style>` copy: 100% width, centred |
+| Images inside post text | markdown / `<img>` | Theme default only (`max-width: 100%`) |
+
+The template `<style>` blocks sit inside `<body>`, so they load **after** `custom.css` and win any tie. Rules added to `custom.css` alone would have been silently overridden on those pages.
+
+## 2. What Changed
+---
+
+| File | Change |
+|---|---|
+| `static/css/custom.css` | Added the **UNIFIED IMAGE HANDLING** section at the end of the file. Removed the old left-aligned `.post__thumbnail` rule (a comment now points to the new section) |
+| `layouts/_default/professional.html` | Removed `.featured-image`, `.featured-image img` and `.post-content img` rules from the `<style>` block |
+| `layouts/build.html` | Removed `.build-image` and `.build-image img` rules. Kept `.build-image figcaption` (caption styling, not sizing) |
+
+No content files or front matter were changed.
+
+## 3. How It Works
+---
+
+There are two kinds of image, each with its own rule.
+
+### Main images (hero)
+
+`featuredImage` on posts, `thumbnail` on projects, and the build page photo.
+
+- Every main image is drawn in the **same 16:9 box**, so a logo, a wide banner and an upright photo take up the same space on the page.
+- `object-fit: scale-down` fits the whole image inside the box **without cropping**, and **never enlarges** an image past its real size, so small logos stay sharp.
+- The box is centred. Empty space around an image that isn't 16:9 is transparent, so it blends into the page background.
+
+### Images inside post text (body)
+
+Anything written in the markdown of a post, project or tool page.
+
+- Keeps its own shape (no forced box), so screenshots stay readable.
+- Capped in width and height, centred, with rounded corners.
+- `width: auto` overrides `width="600"`-style attributes written into raw `<img>` tags.
+
+### Mobile first
+
+The base values are for phones. One media query raises the limits for tablet and desktop:
+
+| | Phone (< 768px) | Tablet/desktop (≥ 768px) |
+|---|---|---|
+| Main image width | full column | max **560px** |
+| Body image width | full column | max **680px** |
+| Body image height | max **60%** of screen height | max **520px** |
+
+### What it does not touch
+
+These are fixed-size card layouts and are styled where they are defined:
+
+| Element | Defined in |
+|---|---|
+| Home page thumbnails `.post-thumb` | `layouts/index.html` |
+| Tool cards `.card-thumb` | `layouts/_default/tools.html` |
+| Tool logo `.tool-image` (250px high) | `layouts/_default/tools-single.html` |
+| Projects grid tiles `.project-wrap img` | `static/css/custom.css` |
+| Author avatar `.avatar` | theme |
+
+## 4. Managing It: Common Tasks
+---
+
+All sizing lives in the variables at the top of the UNIFIED IMAGE HANDLING section in `static/css/custom.css`.
+
+### Make all images smaller or larger
+
+Change the desktop values inside the media query:
+
+```css
+@media (min-width: 48em) {
+    :root {
+        --img-hero-max: 560px;    /* main images */
+        --img-body-max: 680px;    /* images in post text */
+        --img-body-max-h: 520px;  /* tallest an in-text image can be */
+    }
+}
+```
+
+Leave the phone values (the first `:root` block) at `100%` unless you want images narrower than the column on phones.
+
+### Change the main image shape
+
+Change `aspect-ratio: 16 / 9;` in the `.featured-image img, ...` rule. For example `4 / 3` gives a taller box, `21 / 9` a shorter, wider one.
+
+### Fill the box instead of fitting inside it
+
+In the same rule, change `object-fit: scale-down;` to `object-fit: cover;`.
+
+- **Upside:** no empty bands; photos fill the box edge to edge.
+- **Downside:** edges are cropped. Logos (Caddy, RClone, QT) will lose parts of their text. Check them before keeping this.
+
+### Change corner rounding or spacing
+
+| Variable | Controls | Default |
+|---|---|---|
+| `--img-radius` | Corner rounding on in-text images | `8px` |
+| `--img-gap` | Space above and below images | `1.5rem` |
+
+### Add a new layout that shows a featured image
+
+Wrap the image in a `featured-image` div. It picks up the unified rules automatically:
+
+```html
+{{ with .Params.featuredImage }}
+<div class="featured-image">
+    <img src="{{ . }}" alt="{{ $.Title }}">
+</div>
+{{ end }}
+```
+
+For in-text images, wrap `{{ .Content }}` in an element with class `post-content` (or `post__content`).
+
+### Add a new wrapper class to the unified rules
+
+If a new template must use its own class name, add it to the matching selector list in `custom.css` instead of writing new sizing rules:
+
+```css
+.featured-image img,
+.post__thumbnail img,
+.build-image img,
+.my-new-hero img {      /* added */
+    ...
+}
+```
+
+Remember to add it to the wrapper list (`.featured-image, .post__thumbnail, .build-image`) as well.
+
+### One image needs to be an exception
+
+There is no exception class yet. If one is needed, add a rule **after** the unified section in `custom.css`, for example:
+
+```css
+/* Full-width diagrams: no size cap */
+.post-content img.img-wide {
+    max-width: 100%;
+    max-height: none;
+}
+```
+
+Then use a raw `<img>` tag in the markdown so the class can be set:
+
+```html
+<img src="/images/posts/diagram.png" alt="Network diagram" class="img-wide">
+```
+
+### Best image sizes to upload
+
+The CSS makes any image fit, but files load faster and look better when they are close to the size shown:
+
+| Use | Suggested size |
+|---|---|
+| `featuredImage` / `thumbnail` | 1120×630 px (16:9, sharp on high-DPI screens at 560px) |
+| In-text screenshots | Up to 1360px wide |
+| Logos | Transparent PNG or SVG, any size up to 1120×630 |
+
+## 5. Rules to Follow
+---
+
+1. **Don't add image sizing inside a template's `<style>` block.** Those load after `custom.css` and will override the unified rules on that page only, which is exactly what caused the original inconsistency. Put image rules in `custom.css`.
+2. **Change sizes through the variables**, not by editing the selectors' properties.
+3. **Keep base styles for phones** and put larger-screen values inside the `@media (min-width: 48em)` block.
+4. **Leave card thumbnails alone.** The home page, tools and projects grid images are meant to be fixed-size cards, not unified hero images.
+
+## 6. Testing a Change
+---
+
+1. Start the dev server from the Blog folder:
+
+   ```powershell
+   hugo server
+   ```
+
+2. Open these pages. Between them they cover every image type:
+
+   | Page | Checks |
+   |---|---|
+   | http://localhost:1313/posts/secure-hardware-telemetry-with-caddy-reverse-proxy/ | Small logo as a main image |
+   | http://localhost:1313/posts/veeam/ | Wide banner as a main image |
+   | http://localhost:1313/projects/graylog/ | Project thumbnail, centred |
+   | http://localhost:1313/posts/current-workstation-custom-built/ | Upright photo on the build layout |
+   | http://localhost:1313/posts/my-professional-journey/ | Images inside the post text |
+
+3. Check the phone layout: press `F12`, then `Ctrl+Shift+M`, and pick a phone (e.g. iPhone 12). Images should be full column width with no sideways scrolling.
+
+4. Run a full build to catch template errors before committing:
+
+   ```powershell
+   hugo --gc --minify
+   ```
+
+**Note:** a normal browser window can't be made narrower than about 500px, so resizing the window is not a reliable phone test. Use device mode (step 3).
+
+## 7. Rolling Back
+---
+
+All changes (images, links, background and resume frame) are in four files. To undo them before committing:
+
+```powershell
+git checkout -- static/css/custom.css layouts/_default/professional.html layouts/build.html layouts/_default/resume.html
+```
+
+After committing, revert the commit:
+
+```powershell
+git log --oneline -- static/css/custom.css   # find the commit
+git revert <commit-hash>
+```
+
+To switch the unified rules off without losing them, comment out the UNIFIED IMAGE HANDLING section in `custom.css`. Note that post featured images will then go back to having no styling at all.
+
+## 8. Reference: Selectors and Variables
+---
+
+### Selectors
+
+| Rule | Selectors | Applies to |
+|---|---|---|
+| Hero wrapper | `.featured-image`, `.post__thumbnail`, `.build-image` | Centring and spacing |
+| Hero image | `.featured-image img`, `.post__thumbnail img`, `.build-image img` | 16:9 box, `scale-down`, max width |
+| Body image | `.post-content img`, `.post__content img`, `.tool-article img` | Width/height caps, centring, radius |
+
+### Variables
+
+| Variable | Phone | ≥ 768px | Used by |
+|---|---|---|---|
+| `--img-hero-max` | `100%` | `560px` | Main images |
+| `--img-body-max` | `100%` | `680px` | In-text images |
+| `--img-body-max-h` | `60vh` | `520px` | In-text images |
+| `--img-radius` | `8px` | `8px` | In-text images |
+| `--img-gap` | `1.5rem` | `1.5rem` | Both |
+
+## 9. In-Content Links
+---
+
+| | |
+|---|---|
+| Changed | 2026-11-25 |
+| Problem | Links written inside post text (markdown links, bare URLs, raw `<a href>`) looked exactly like normal text: black, no underline |
+| Root cause | Mainroad resets every link to `a { color:#000; text-decoration:none }` and only restores a highlight under `.content a`. The custom post layouts wrap the body in `.post-content`, not `.content`, so post links never got it |
+| Fix | **IN-CONTENT LINKS** section at the end of `static/css/custom.css`, built on the site's existing **TEXT LINKS - shared standard** |
+| Status | Checked on all 53 pages: 426 of 428 plain links styled. The other 2 are on the Contact page, which keeps its own red on purpose |
+
+### What it looks like
+
+The style deliberately matches the existing post-list and search-result title links, but understated:
+
+| State | Post-list titles (shared standard) | In-content links |
+|---|---|---|
+| Rest | black, dotted underline **hidden** | black, dotted underline **faintly visible** (red at 45% opacity) |
+| Hover / keyboard focus | red `#ff0000` + red dotted underline | same |
+| Pressed | `#b91c1c` | same |
+| Weight | bold (because titles are bold) | normal, same as surrounding text |
+
+The faint underline at rest is the **only** intended difference. A title is obviously clickable from where it sits; a link inside a sentence has nothing else to show it is a link.
+
+Long bare URLs also get `overflow-wrap: anywhere`, so they wrap instead of running off the screen on phones.
+
+### What it applies to
+
+A link is styled when **all** of these are true:
+
+1. It sits inside one of: `.post-content` (posts), `.post__content` (projects, theme pages), `.tool-article` (tool pages), `.project-links` (the **Links** list built from a project's `links:` front matter).
+2. It has **no `class` attribute**. Buttons and cards always have a class, so they keep their own styling.
+3. It does **not** wrap an image.
+
+Not affected: nav menu, table of contents, sidebar widgets, footer, CVE banner, author box, home page cards, and the Contact page (styled in `layouts/_default/contact.html`).
+
+### Common tasks
+
+**Make the resting underline subtler or stronger:** change the last number (opacity) of `--content-link-rest-underline`. Below about `0.3` the dots get hard to see on white.
+
+```css
+--content-link-rest-underline: rgba(255, 0, 0, 0.45);
+```
+
+**Change link colours site-wide (titles and in-content links together):** edit `--link-color`, `--link-hover` and `--link-active` in the **TEXT LINKS - shared standard** block. Both styles read from them.
+
+**Hide the underline at rest (exactly like titles):** set `--content-link-rest-underline: transparent;`. Not recommended: in-text links then look like plain text again until hovered.
+
+**Cover a new wrapper area** (e.g. a new layout wraps `{{ .Content }}` in `.my-article`): add `.my-article a:not([class]):not(:has(img))` to **all three** selector lists in the IN-CONTENT LINKS section (rest, hover/focus, active). Missing it from one list causes odd states, e.g. a link stuck in the hover colour.
+
+**Exclude a specific link:** give it any class, e.g. `<a href="..." class="plain">`. It will then skip these rules.
+
+### Rules to follow
+
+1. **Never redefine `--link-color`, `--link-hover` or `--link-active` in a later `:root` block.** Variables are global: a later definition silently changes every link that uses them, including post-list titles. This happened once during this change and turned all list titles red.
+2. New link variables get their own name (e.g. `--content-link-...`), never reuse a `--link-*` name.
+3. Keep the three selector lists in step: same wrappers in rest, hover/focus and active.
+
+### Testing
+
+With `hugo server` running:
+
+| Page | Check |
+|---|---|
+| http://localhost:1313/posts/auto-lab/ | AutomatedLab link: black + faint dotted underline; red on hover |
+| http://localhost:1313/posts/ | Post titles still **black**, red only on hover (confirms the shared variables were not overridden) |
+| http://localhost:1313/projects/nfty/ | **Links** list at the bottom is styled |
+| http://localhost:1313/tools/everytihng/ | Tool page links styled, not stuck red |
+
+## 10. Where the Controls Are
+---
+
+Everything is in **`static/css/custom.css`**. Line numbers drift as the file changes, so search for the section heading (`Ctrl+F` in VS Code).
+
+| To change | Search for | Setting | Current value | Approx. line |
+|---|---|---|---|---|
+| Link colour at rest (all text links) | `TEXT LINKS - shared standard` | `--link-color` | `#000000` | 153 |
+| Link hover colour (all text links) | `TEXT LINKS - shared standard` | `--link-hover` | `#ff0000` | 154 |
+| Link pressed colour (all text links) | `TEXT LINKS - shared standard` | `--link-active` | `#b91c1c` | 155 |
+| In-content resting underline | `IN-CONTENT LINKS` | `--content-link-rest-underline` | `rgba(255, 0, 0, 0.45)` | 817 |
+| Which areas get in-content link styling | `IN-CONTENT LINKS` | the three selector lists | posts, projects, tools, project Links | 820+ |
+| Main image width, phone | `UNIFIED IMAGE HANDLING` | `--img-hero-max` (first `:root`) | `100%` | 748 |
+| Main image width, tablet/desktop | `UNIFIED IMAGE HANDLING` | `--img-hero-max` (inside `@media`) | `560px` | 757 |
+| In-text image width, tablet/desktop | `UNIFIED IMAGE HANDLING` | `--img-body-max` | `680px` | 758 |
+| In-text image max height | `UNIFIED IMAGE HANDLING` | `--img-body-max-h` | `60vh` phone / `520px` desktop | 750 / 759 |
+| Image corner rounding | `UNIFIED IMAGE HANDLING` | `--img-radius` | `8px` | 751 |
+| Space above/below images | `UNIFIED IMAGE HANDLING` | `--img-gap` | `1.5rem` | 752 |
+| Main image box shape | `UNIFIED IMAGE HANDLING` | `aspect-ratio` in the hero `img` rule | `16 / 9` | — |
+| Fit vs. fill main images | `UNIFIED IMAGE HANDLING` | `object-fit` in the hero `img` rule | `scale-down` | — |
+| Phone/desktop breakpoint | `UNIFIED IMAGE HANDLING` | `@media (min-width: 48em)` | `768px` | 755 |
+
+Styled elsewhere, **not** controlled from these sections:
+
+| Element | File |
+|---|---|
+| Contact page links (`#ff0000`) | `layouts/_default/contact.html` |
+| Table of contents links | `layouts/_default/single.html`, `layouts/_default/professional.html` (`.toc a`) |
+| Home page post titles and thumbnails | `layouts/index.html` |
+| Tool cards and tool logo | `layouts/_default/tools.html`, `layouts/_default/tools-single.html` |
+| Projects grid tiles | `static/css/custom.css` (`.project-wrap`) |
+| Resume page frame (`--cv-frame`) | `layouts/_default/resume.html`, see section 12 |
+
+## 11. Site Background
+---
+
+| | |
+|---|---|
+| Changed | 2026-11-25 |
+| **Current setting** | **Plain jet black (`#000000`)**: dots, grain, vignette and drift all switched off |
+| Before this change | Flat black with a slowly drifting `#2b2b2b` dot grid |
+| Framework | A textured backdrop (film grain + vignette + dot grid) is built in and controlled by `--bg-*` variables. It's switched off, not deleted, so it can be turned back on by changing values only |
+| Chosen from | 4 textures were rendered on the live site: dots with depth, blueprint grid, grain + dots, CRT scanlines. Grain + dots was built in; red dots were also tested and rejected (they dilute the red accents) |
+| Where | **SITE BACKDROP** section in `static/css/custom.css` (around line 191) |
+| Status | Verified jet black on the home page at 1600px; drift paused, grain opacity 0 |
+
+### How it works
+
+The backdrop is drawn on two layers pinned to the screen, behind everything else (`z-index: -1`). They don't scroll with the page, and they only show in the margins beside the content container. On phones the content fills the screen, so the backdrop is mostly hidden there.
+
+| Layer | Contains | Moves? |
+|---|---|---|
+| `html::before` | base colour, vignette, dot grid | Drifts one dot spacing every 60s when `--bg-drift: running`; currently `paused` |
+| `html::after` | film grain | Never. Drifting grain looks like TV static |
+
+- **No image files.** The grain is an SVG noise filter (`feTurbulence`) written into the CSS as a data URL, about 400 bytes, so there's nothing extra to download.
+- **Drift is paused while off,** so the browser isn't animating an invisible layer.
+- **Reduced motion:** visitors with *reduce motion* turned on in their OS never get drift (existing `prefers-reduced-motion` rule).
+- `body.body` has a transparent background so the layers show through. Don't give the body a background colour or the backdrop disappears.
+
+### Presets
+
+Change only these variables at the top of the SITE BACKDROP section. Each line in the CSS also has its *textured* value in a comment.
+
+| Variable | **Jet black (current)** | Textured (grain + dots) | Old look (drifting grey dots) |
+|---|---|---|---|
+| `--bg-base` | `#000000` | `#070707` | `#000000` |
+| `--bg-dot` | `transparent` | `#2b2b2b` | `#2b2b2b` |
+| `--bg-vignette` | `transparent` | `rgba(0, 0, 0, 0.85)` | `transparent` |
+| `--bg-grain-opacity` | `0` | `1` | `0` |
+| `--bg-drift` | `paused` | `running` | `running` |
+
+The layers can be mixed freely, e.g. grain only (`--bg-grain-opacity: 1`, everything else as jet black) for a subtle textured black with no pattern.
+
+### Fine-tuning (once texture is on)
+
+| To | Change | Notes |
+|---|---|---|
+| Make the grain subtler / stronger | `--bg-grain-opacity` (line 210) | `0.5` = half strength. Above `1` has no effect; for stronger grain raise the `0.09` alpha inside `--bg-grain` (line 213), e.g. `0.14` |
+| Make the grain finer / coarser | `baseFrequency='0.85'` inside `--bg-grain` | Higher = finer, lower = blotchier. Keep between `0.6` and `1.2` |
+| Lighten or darken the backdrop | `--bg-base` (line 206) | Keep it darker than the `#181a1b` panels or the content stops standing out |
+| Make the dots more / less visible | `--bg-dot` (line 207) | `#1f1f1f` subtler, `#3a3a3a` stronger. Red needs about `#7a1a1c` to be noticeable; dimmer reds look grey |
+| Add a hint of red without red dots | `--bg-vignette` (line 209) | e.g. `rgba(40, 0, 0, 0.85)` tints the far edges |
+| Change dot spacing | `--bg-dot-gap` (line 208) **and** the `translate` distance in `@keyframes backdrop-drift` (line 245) | **Both must match**, or the drift jumps visibly at the end of each 60s loop |
+| Change drift speed | `60s` in `animation: backdrop-drift` (line 225) | Higher = slower |
+
+### Rules to follow
+
+1. **Turn things off with the variables, don't delete the rules.** That keeps the framework intact for later.
+2. **Keep `--bg-dot-gap` and the keyframe distance equal.** The drift only loops seamlessly if it moves exactly one pattern repeat.
+3. **Never animate the grain layer.** Moving noise flickers.
+4. **Set `--bg-drift: paused` whenever dots are off** so nothing animates invisibly.
+5. **Don't add backgrounds to `html` or `body`** in templates or other CSS. They would cover both layers.
+6. **Test on a wide screen.** At 1280px the margins are under 100px. Use 1600px or wider to judge a texture properly.
+
+### Controls quick map
+
+| To change | Variable | Current value | Approx. line |
+|---|---|---|---|
+| Backdrop colour | `--bg-base` | `#000000` | 206 |
+| Dot colour | `--bg-dot` | `transparent` (off) | 207 |
+| Dot spacing (keep in step with keyframes) | `--bg-dot-gap` | `22px` | 208 |
+| Edge vignette | `--bg-vignette` | `transparent` (off) | 209 |
+| Grain strength | `--bg-grain-opacity` | `0` (off) | 210 |
+| Dot drift on/off | `--bg-drift` | `paused` | 211 |
+| Grain texture (alpha `0.09`, frequency `0.85`) | `--bg-grain` | SVG data URL | 213 |
+| Drift distance | `@keyframes backdrop-drift` | `22px` | 245 |
+| Drift speed | `animation: backdrop-drift` | `60s` | 225 |
+
+Search for `SITE BACKDROP` in `static/css/custom.css` if the line numbers have moved.
+
+## 12. Resume Page Frame
+---
+
+| | |
+|---|---|
+| Changed | 2026-11-25 |
+| Problem | The black CV sat inside the theme's white `.wrapper`. The frame was uneven (about 57px on top vs 25px at the sides on desktop) and on phones the 20px sides plus the CV's own padding wasted width |
+| Root cause | Two kinds of spacing added together: the wrapper's padding (all sides) plus the CV's `margin: 2rem auto` (top and bottom only) |
+| Fix | CV margin removed; all spacing now comes from the wrapper's padding, set by one variable, `--cv-frame` |
+| Where | `<style>` block at the top of `layouts/_default/resume.html`, comment **Page frame: thin, even white border** (around line 14) |
+| Status | Measured in the browser: 12px on all sides at 1400px, 6px on all sides at 375px |
+
+### How it works
+
+- The white frame is the theme's own white `.wrapper` showing around the black `.cv`. Its thickness is just the wrapper's padding.
+- `.wrapper:has(> .primary > .cv)` targets "the wrapper that contains the CV". The theme gives the wrapper no page-specific class, so this avoids editing the theme's base template.
+- The rules live in the resume template's own `<style>` block, which only loads on the resume page. **No other page is affected.** This is the one deliberate exception to rule 1 in section 5: the image rule is about *shared* styling, while this is resume-only.
+- Mobile first in reverse: the base value is for tablet/desktop and the `@media (max-width: 580px)` block makes it thinner on phones. 580px matches the CV's existing phone breakpoint.
+
+### Controls
+
+| To change | Setting | Current value | Approx. line |
+|---|---|---|---|
+| Frame thickness, tablet/desktop | `--cv-frame` (first rule) | `12px` | 23 |
+| Frame thickness, phones | `--cv-frame` inside `@media (max-width: 580px)` | `6px` | 32 |
+
+Reference values: `0` = no frame (CV edge to edge, black against the white page edge disappears), `4px` = hairline, `20px` / `25px` = the theme's original phone / desktop padding.
+
+### Common tasks
+
+| To | Do |
+|---|---|
+| Thicker or thinner frame | Change the `--cv-frame` values. One value sets all four sides, so the frame stays even |
+| Black on black (no visible frame) | Add `background: #000000;` to the first `.wrapper:has(> .primary > .cv)` rule |
+| Different frame colour | Add `background: <colour>;` to the same rule (e.g. the site's `#181a1b` panel grey) |
+| Restore the theme's original look | Delete the whole **Page frame** block from the `<style>` section |
+
+### Rules to follow
+
+1. **Put spacing on the wrapper's padding only.** Don't add a margin back to `.cv`, or the top and bottom gaps will be thicker than the sides again.
+2. **Keep the `.cv` margin rule scoped** as `.wrapper:has(...) .cv`. That makes it outrank the base `.cv { margin: 2rem auto }` rule wherever it sits in the file.
+3. **Check both widths** after a change: open http://localhost:1313/resume/ normally, then in device mode (`F12`, then `Ctrl+Shift+M`).
