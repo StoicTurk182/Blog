@@ -36,9 +36,11 @@ links:
 Short summary line.
 
 ## Overview
+---
 
 What it does and why.
 
 ## Stack
+---
 
 - Item

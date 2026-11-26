@@ -17,6 +17,7 @@ socialShare: true
 
 
 ## Overview
+---
 
 AutomatedLab is a PowerShell module that builds lab environments on Hyper-V or Azure from a definition script. This post covers installing it and deploying a small Active Directory lab: one domain controller, two member servers and one Windows client, with outbound internet access through NAT on the Hyper-V host.
 
@@ -35,6 +36,7 @@ AutomatedLab is a different project from PSAutoLab. PSAutoLab is built on the La
 Domain `lab.local`, network `192.168.10.0/24`.
 
 ## Requirements
+---
 
 | Item | Requirement |
 |------|-------------|
@@ -56,10 +58,12 @@ Install-WindowsFeature -Name Hyper-V -IncludeManagementTools -Restart
 ```
 
 ## Install AutomatedLab
+---
 
 Run every command in this post from an elevated PowerShell session.
 
 ### Option 1: PowerShell Gallery
+---
 
 The project documents this as the only way to install AutomatedLab for PowerShell 7.
 
@@ -82,6 +86,7 @@ New-LabSourcesFolder -DriveLetter C
 `New-LabSourcesFolder` creates `C:\LabSources` with its subfolders (ISOs, tools, scripts). Use another drive letter to keep ISOs on a larger disk.
 
 ### Option 2: MSI Installer
+---
 
 Download `AutomatedLab.msi` from the project's GitHub releases page and choose **Typical** or **Complete**. Both install the modules to `C:\Program Files\WindowsPowerShell\Modules` and create `C:\LabSources`. **Custom** lets LabSources go on another disk; the project advises leaving the module location at its default.
 
@@ -94,6 +99,7 @@ Get-Module AutomatedLab -ListAvailable | Select-Object Name, Version, ModuleBase
 ```
 
 ### Updating
+---
 
 | Installed with | Update method |
 |----------------|---------------|
@@ -103,6 +109,7 @@ Get-Module AutomatedLab -ListAvailable | Select-Object Name, Version, ModuleBase
 `Update-Module` only updates modules that were installed with `Install-Module`, so it cannot update an MSI install. `ModuleBase` from the command above shows where the module is installed.
 
 ## Host Configuration
+---
 
 Copy the ISOs into `C:\LabSources\ISOs`, then list the operating systems AutomatedLab finds. The names used in the lab script must match this output exactly.
 
@@ -121,6 +128,7 @@ Get-PSFConfig -Module AutomatedLab | Where-Object Name -in 'VmPath', 'DoNotSkipN
 The setting name really is `DoNotSkipNonNonEnglishIso`, with "Non" twice. Its default is `False`.
 
 ## Lab Definition Script
+---
 
 Save as `Deploy-BasicLab.ps1` and replace `<ADMIN_PASSWORD>`. The password sits in plain text in the script, so use it for the lab only.
 
@@ -165,6 +173,7 @@ Show-LabDeploymentSummary
 ```
 
 ## Deploy and Verify
+---
 
 ```powershell
 & 'C:\<SCRIPT_FOLDER>\Deploy-BasicLab.ps1'
@@ -180,8 +189,10 @@ Get-LabVMStatus
 **Expected:** four machines listed, all `Started`.
 
 ## Internet Access
+---
 
 ### Host NAT
+---
 
 Windows NAT (WinNAT) on the host gives the lab subnet outbound access through the host's own connection. Run these on the Hyper-V host after `Install-Lab`.
 
@@ -234,6 +245,7 @@ Invoke-LabCommand -ComputerName DC01 -ScriptBlock {
 **Expected:** `TcpTestSucceeded : True` and A records returned.
 
 ### Other Network Options
+---
 
 | Option | Internet | Definition |
 |--------|----------|------------|
@@ -257,6 +269,7 @@ Add-LabMachineDefinition -Name Router01 -OperatingSystem $ServerOS -Roles Routin
 `Get-NetAdapter | Where-Object Status -eq 'Up'` lists the host adapter names.
 
 ## Working With the Lab
+---
 
 A new PowerShell session has no lab loaded. Run `Import-Lab` before any other lab command.
 
@@ -281,6 +294,7 @@ Copy-VMFile -VMName DC01 -SourcePath 'C:\Scripts\Test.ps1' -DestinationPath 'C:\
 ```
 
 ## Modifying the Lab
+---
 
 | Change | Edit |
 |--------|------|
@@ -309,6 +323,7 @@ Roles go in `-Roles` as a comma-separated list, for example `-Roles CaRoot, File
 The full list is in the AutomatedLab roles documentation.
 
 ## Removing the Lab
+---
 
 ```powershell
 Import-Lab -Name BasicLab
@@ -319,6 +334,7 @@ Get-NetNat | Where-Object Name -eq 'BasicLabNAT' | Remove-NetNat -Confirm:$false
 The NAT was created outside AutomatedLab, so it is removed separately. Afterwards, check the `VmPath` folder for anything left behind.
 
 ## Troubleshooting
+---
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
@@ -334,6 +350,7 @@ The NAT was created outside AutomatedLab, so it is removed separately. Afterward
 | Re-running the script after a failed deployment fails | Partial lab left behind | `Remove-Lab`, then re-run |
 
 ## References
+---
 
 - AutomatedLab - Documentation (requirements and supported PowerShell versions): https://automatedlab.org/en/latest/
 - AutomatedLab - Installation: https://automatedlab.org/en/latest/Wiki/Basic/install/
