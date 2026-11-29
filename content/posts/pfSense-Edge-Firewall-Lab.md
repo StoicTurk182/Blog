@@ -558,39 +558,22 @@ If the client runs Tailscale, disable Use Tailscale DNS first (see Part 5).
 ## Part 7: Management VLAN Rules
 ---
 
-Replace the default allow-all on the management VLAN. In the webGUI, go to Firewall > Rules > EXT_V101_MGMT and add these rules below the anti-lockout rule, in this order:
+Replace the default allow-all on the management VLAN. webGUI, Firewall > Rules > EXT_V101_MGMT, below the anti-lockout rule:
 
 | # | Action | Proto | Source | Destination | Port | Description |
 |---|--------|-------|--------|-------------|------|-------------|
 | 1 | Pass | ICMP echo | MGMT subnets | any | - | `MGMT - ping` |
-| 2 | Pass | UDP | `AD_DCs` | any | 123 | `MGMT - DCs NTP out` |
-| 3 | Pass | TCP/UDP | `AD_DCs` | EXT_V101_MGMT address | 53 | `MGMT - DCs DNS to pfSense` |
+| 2 | Pass | TCP/UDP | `AD_DCs` | EXT_V101_MGMT address | 53 | `MGMT - DCs DNS to pfSense` |
+| 3 | Pass | UDP | `AD_DCs` | any | 123 | `MGMT - DCs NTP out` |
 | 4 | Block (log) | any | MGMT subnets | `RFC1918` | any | `MGMT - block all internal` |
 | 5 | Pass | TCP | MGMT subnets | any | `WEB` | `MGMT - web out` |
+| 6 | Pass | UDP | MGMT subnets | any | `TAILSCALE_UDP` | `MGMT - Tailscale out` |
 
-Then disable `Default allow LAN to any` and `Default allow LAN IPv6 to any`, and click Apply.
+Then disable `Default allow LAN to any` and `Default allow LAN IPv6 to any` and Apply.
 
-The protocol field matters. The NTP rule must be UDP, because NTP uses UDP 123. The block rule must be any, or UDP and ICMP traffic to internal networks is not blocked.
+Server-to-server traffic stays on the same subnet and never crosses pfSense, so AD replication between DCs is unaffected. Replies to client-initiated sessions from VLAN 102 are allowed by pfSense state tracking.
 
-Verify on the pfSense shell:
-
-```sh
-pfctl -sr | grep -i "MGMT -"
-```
-
-Expected result (verified):
-
-| Rule | pfctl shows |
-|------|-------------|
-| `MGMT - ping` | `pass in ... proto icmp from <LAN__NETWORK> to any icmp-type echoreq` |
-| `MGMT - DCs NTP out` | `pass in ... proto udp from <AD_DCs> to any port = ntp` |
-| `MGMT - DCs DNS to pfSense` | two lines, `proto tcp` and `proto udp`, `from <AD_DCs> to 192.168.10.254 port = domain` |
-| `MGMT - block all internal` | `block drop in log quick on hn1 inet from <LAN__NETWORK> to <RFC1918>` (no proto, so all protocols) |
-| `MGMT - web out` | two lines, `port = http` and `port = https` |
-
-`log` appears on every rule because of the firewall's logging setting, not because of the individual rules.
-
-Server-to-server traffic stays on the same subnet and never crosses pfSense, so AD replication between the DCs is unaffected. Replies to sessions that clients on VLAN 102 start are allowed by pfSense state tracking.
+### Part 8: Verification
 ---
 
 Servers, HOST: re-run the block in [Verify](#verify).
@@ -627,6 +610,7 @@ DC location from the client:
 ```powershell
 nltest /dsgetdc:lab.local /force
 ```
+
 
 ## Part 9: Backup
 ---
