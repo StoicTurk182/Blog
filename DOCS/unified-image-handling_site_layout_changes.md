@@ -1005,6 +1005,7 @@ Plain fences now display correctly, but naming a language is still better: it tu
 | Result now | Only Inter and JetBrains Mono on all 55 pages. Posts, projects, tool pages and the build post all measure the same at 1280px and 375px |
 
 ### The font rules (keep to these)
+---
 
 1. **Inter** for everything read or navigated by: body text, headings, menu, titles, widget links, meta line.
 2. **JetBrains Mono** for "machine" text: code, CVE IDs, version tags, prompts, counts, filter.
@@ -1012,6 +1013,7 @@ Plain fences now display correctly, but naming a language is still better: it tu
 4. **No third font family.** Always reference the site mono as `var(--prompt-font)` (or put `'JetBrains Mono'` first). Never write a generic `monospace` or `ui-monospace` first: the browser silently picks the system font, which differs per operating system.
 
 ### Third-font fallbacks fixed
+---
 
 | Element | Where it showed | Cause | Fix |
 |---|---|---|---|
@@ -1021,6 +1023,7 @@ Plain fences now display correctly, but naming a language is still better: it tu
 | Code editor (CodeMirror) | Caddy post | Editor sets no font, so the browser default was used | `.cm-editor .cm-scroller` added to the site's code-font rule in `custom.css` (around line 134) |
 
 ### Body text aligned
+---
 
 | Page type | Before | Now |
 |---|---|---|
@@ -1035,6 +1038,7 @@ Plain fences now display correctly, but naming a language is still better: it tu
 - **Spec list:** the theme draws square/circle bullets on every `dt` / `dd`. They were already showing on the build post's label/value spec list and were removed in the **BUILD PAGE** section (around line 1746).
 
 ### Checks run
+---
 
 | Check | Result |
 |---|---|
@@ -1044,6 +1048,7 @@ Plain fences now display correctly, but naming a language is still better: it tu
 | Sideways scrolling on phones | None |
 
 ### Testing after future changes
+---
 
 Run the font check in DevTools on any page (Console), which lists every font in use:
 
