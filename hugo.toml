@@ -105,7 +105,7 @@ copyright = "© 2025 Andrew Jones. All rights reserved."
 
   [markup.tableOfContents]
     startLevel = 2
-    endLevel = 2
+    endLevel = 4
     ordered = true
 
 [[module.mounts]]
