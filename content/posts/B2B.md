@@ -12,6 +12,7 @@ authorBio: "Systems administration and IT infrastructure"
 featuredImage: "/images/posts/pexels-kevin-ku-92347-577585.jpg"
 socialShare: true
 ---
+
 # SharePoint B2B Guest Sharing: Prep, Setup, Invite and Access
 
 ## Overview
@@ -19,7 +20,7 @@ socialShare: true
 
 Between May and July 2026, Microsoft switched on SharePoint and OneDrive integration with Microsoft Entra B2B for all commercial tenants, and it can't be turned off. Every time someone shares with a named external person, Entra creates a guest account for them, and Entra's own settings decide whether the share is allowed. That makes external sharing depend on settings spread across three admin centres, which is why it can seem obscure.
 
-This post condenses a lab into four stages: prep, setup, invite and access. Each step gives the admin centre path first, then the PowerShell equivalent where scripting helps. Site-level access is done in the admin centre only, where it is easier to control. The scripts look up the tenant, site, library, policies and IDs through Graph, so the only values you type are in the inputs block in [Prep](#inputs-and-discovery). The admin centre steps were tested in the lab. The scripts are built from Microsoft's documentation; test them in a lab tenant before using them in production.
+This post condenses a lab into four stages: prep, setup, invite and access. Each step gives the admin centre path first, then the PowerShell equivalent where scripting helps. Group-based access, to a whole site or to a single folder, is done in the admin centre only, where it is easier to control. The scripts look up the tenant, site, library, policies and IDs through Graph, so the only values you type are in the inputs block in [Prep](#inputs-and-discovery). The admin centre steps were tested in the lab. The scripts are built from Microsoft's documentation; test them in a lab tenant before using them in production.
 
 ### How B2B Sharing Works
 ---
@@ -44,8 +45,11 @@ This post condenses a lab into four stages: prep, setup, invite and access. Each
 
 | Access needed | Method | Admin needed |
 |---------------|--------|--------------|
-| A folder | The user shares the folder with **Specific people**; the share creates the guest | No, but the person sharing must be allowed to invite |
+| A folder, shared by a user | The user shares the folder with **Specific people**; the share creates the guest | No, but the person sharing must be allowed to invite |
 | The whole site | Add a security group to the site once; then create each guest in Entra with that group assigned | Yes |
+| A folder, controlled by an admin | Break inheritance on the folder and grant a security group on it once; then create each guest in Entra with that group assigned | Yes |
+
+The two group methods each have their place. The site group gives an external company the whole site. The folder group gives them one folder and keeps the rest of the site private. Both are controlled from Entra group membership, so removing a guest from the group removes their access.
 
 ## Prep
 ---
@@ -59,6 +63,7 @@ This post condenses a lab into four stages: prep, setup, invite and access. Each
 | Assign the Guest Inviter role | Privileged Role Administrator |
 | Invite guests | Guest Inviter |
 | Create security groups | Groups Administrator |
+| Break inheritance on a folder and grant a group on it | Full Control on the site (the site's Owners group) |
 | Invite a guest and add them to a group in the same step | User Administrator |
 | Change SharePoint sharing settings | SharePoint Administrator |
 | Change Conditional Access policies | Conditional Access Administrator |
@@ -99,7 +104,7 @@ $SitePath    = ""                          # blank = root site, or a path such a
 $FolderPath  = "EXT-Fabrikam"              # folder in the site's default document library
 $GuestEmail  = "user@example.com"
 $Access      = "Edit"                      # Edit or Read
-$PnPClientId = ""                          # optional: your PnP PowerShell app ID (Access Requests)
+$PnPClientId = ""                          # optional: your PnP PowerShell app ID (Access Requests, folder permission check)
 
 # Discovered
 $Graph    = "https://graph.microsoft.com/v1.0"
@@ -403,6 +408,149 @@ Microsoft's documentation says site owners can share a site with new guests, but
 
 The guest has site access through the group from the moment they're created. The invite email's **Accept invitation** button opens My Apps, not your site, and the portal has no setting to change that, so the site URL in your message is what the guest should open. To remove a guest's site access, remove them from the group.
 
+### Folder-Level Access Through a Security Group
+---
+
+The site-level method gives an external company the whole site. When they should only see one folder, use the same pattern on the folder: grant an EXT security group on the folder once, then create each guest in Entra with that group assigned. Access is still controlled from Entra group membership, and the rest of the site stays private. Microsoft documents this pattern: entitlement management can't target a single document library or document, and Microsoft's answer is an Entra security group used in SharePoint to control access to it. This method follows Microsoft's documentation and wasn't part of the original lab.
+
+#### When to Use Which
+---
+
+| | Folder share (Specific people) | Folder group | Site group |
+|---|---|---|---|
+| Guest can reach | That folder | That folder and everything inheriting below it | Everything on the site that inherits |
+| Set up by | The user sharing | Admin and site owner | Admin and site owner |
+| Guest created by | The share | Entra invite with the group assigned | Entra invite with the group assigned |
+| Remove access | Folder > **Manage access**, per guest | Remove the guest from the group | Remove the guest from the group |
+| Best for | One-off shares | Repeat guests from one company who need one folder | A company that needs the whole site |
+
+#### Set Up the Folder
+---
+
+Do this once per external company. The site's external sharing must already allow guests ([Step 4](#step-4-sharepoint-sharing-level)). Break inheritance while the folder holds fewer than 100,000 items; above that it can't be done.
+
+1. **Entra admin center > Entra ID > Groups > All groups > New group**
+	- Group type: **Security**
+	- Group name: `SG-EXT-<company>-Edit`, plus `SG-EXT-<company>-Read` if you also need read-only access
+	- Membership type: **Assigned**
+	- **Create**
+2. **Site > Documents** > select the folder > **Manage access** > **Advanced settings**
+	- **Stop Inheriting Permissions** > **OK**
+3. On the same page, **Grant Permissions**
+	- Enter `SG-EXT-<company>-Edit`
+	- **Show options** > clear **Send an email invitation**
+	- Permission level: **Edit** (**Read** for the Read group)
+	- **Share**
+
+Use one group per external company. Guests who are members of an Entra group can see its other members under **My profile > Groups I'm in**, unless guest user access restrictions have been tightened. External users can only be added to assigned or security groups, not groups that come from on-premises AD, and distribution lists aren't supported for SharePoint permissions.
+
+#### Invite Each Guest
+---
+
+The same as the site-level method, with the folder group assigned.
+
+**Entra admin center > Entra ID > Users > New user > Invite external user**
+
+| Tab | Setting |
+|-----|---------|
+| Basics | Email, Display name, tick **Send invite message**, and put the folder URL in the message |
+| Properties | Leave **Usage location** blank |
+| Assignments | **+ Add group** > `SG-EXT-<company>-Edit` or `SG-EXT-<company>-Read` > **Select** |
+| Review + invite | **Invite** |
+
+Copy the folder URL from the browser's address bar with the folder open. The guest has only Limited Access above the folder, so they can't browse to it from the site home page; the folder URL is what they open. A guest invited at an email address that isn't their sign-in name (UPN) can't redeem through a direct link and has to use the link in the invitation email first.
+
+#### How Inheritance Works Here
+---
+
+**Stop Inheriting Permissions** cuts the folder off from the library above it, not from its contents.
+
+1. SharePoint copies the library's users, groups and permission levels onto the folder, so the site's Owners, Members and Visitors keep their access. Leave them in place.
+2. The link between the folder and the library is broken, and the folder becomes its own permission scope.
+3. Everything inside the folder keeps inheriting from it, including items added later, so the group's access covers all of it.
+
+```text
+Site
+└── Documents library             guest: Limited Access only
+    └── EXT-Fabrikam              inheritance broken here; SG-EXT-Fabrikam-Edit = Edit
+        ├── Contracts             inherits from EXT-Fabrikam -> Edit
+        │   └── contract.docx     inherits -> Edit
+        └── (new uploads)         inherit automatically -> Edit
+```
+
+The folder can't keep inheriting and also have the group added, because SharePoint has no partial inheritance. Granting the group on the library or the site instead would give the guest everything there that inherits.
+
+Above the folder, SharePoint gives the group Limited Access on the library and the site. Limited Access only lets the page around the folder render and grants nothing else. If the **Limited-access user permission lockdown mode** site collection feature is active, folder-only access fails with "Access Denied".
+
+#### Site Members and the Folder
+---
+
+The folder lists the site's Members group itself, not a copy of its people. Whether a person with site access also reaches the folder depends on how they were given that access:
+
+| How the person gets site access | Gets folder access | Why |
+|---------------------------------|--------------------|-----|
+| Added to the site's Members group (**Site access** or **Share site**, or **Grant Permissions** left on its default) | Yes | The folder lists the Members group itself, so people added to it later get the folder too |
+| Added to the Microsoft 365 group (group-connected team site) | Yes | Microsoft 365 group members map to the site Members group |
+| Given a permission level directly on the site (**Grant Permissions > Show options** > a level such as **Edit** instead of a group) | No | A direct site-level grant doesn't reach a folder that no longer inherits |
+| A new group granted on the site after inheritance was broken | No | The folder no longer inherits from the site |
+
+On sites with EXT folders, give people access through the Owners, Members or Visitors groups, or add the person or group to the folder as well.
+
+#### Items With Their Own Permissions
+---
+
+An item inside the folder that already has its own permissions, usually because someone shared it directly, doesn't inherit from the folder and won't get the group's access. Check before you hand over access. The script uses PnP PowerShell with `$SiteUrl`, `$Drive`, `$FolderPath` and `$PnPClientId` from [Inputs and Discovery](#inputs-and-discovery). It reads the whole library, so a large library takes longer.
+
+```powershell
+Connect-PnPOnline -Url $SiteUrl -Interactive -ClientId $PnPClientId
+
+$libPath   = [uri]::UnescapeDataString(([uri]$Drive.webUrl).AbsolutePath)   # e.g. /Shared Documents
+$folderUrl = "$libPath/$FolderPath"
+
+$unique = Get-PnPListItem -List $Drive.name -PageSize 2000 |
+  Where-Object { $_.FieldValues.FileRef -like "$folderUrl/*" } |
+  Where-Object { Get-PnPProperty -ClientObject $_ -Property HasUniqueRoleAssignments } |
+  ForEach-Object { [pscustomobject]@{ Id = $_.Id; Path = $_.FieldValues.FileRef } }
+
+$unique | Format-Table -AutoSize
+```
+
+No output means everything inside the folder inherits from it. For each item listed:
+
+| Why the item is unique | Action |
+|------------------------|--------|
+| Restricted on purpose (the guest must not see it) | Leave it |
+| Shared ad hoc and should match the folder | Item > **Manage access** > **Advanced settings** > **Delete unique permissions** |
+| Needs extra people as well as the guest | Add the group to the item too |
+
+To reset the listed items with PnP after reviewing them:
+
+```powershell
+$unique | ForEach-Object { Set-PnPListItemPermission -List $Drive.name -Identity $_.Id -InheritPermissions }
+```
+
+Resetting removes every unique entry on the item, including direct grants, and leaves it with exactly the folder's permissions.
+
+A Microsoft Q&A forum answer describes a **Share everything in this folder, even items with unique permissions** option in the modern Share dialog, and another reports that sharing a parent folder this way can open subfolders that were restricted on purpose. This isn't in Microsoft's documentation, so use **Grant Permissions** for the group as above.
+
+#### Remove Access
+---
+
+| Action | Effect |
+|--------|--------|
+| Remove the guest from the group | The guest loses the folder and everything inheriting from it; nothing changes in SharePoint |
+| Remove the group from the folder | The group is removed from the folder and from any uniquely secured scopes below it |
+| Restore inheritance on the folder (**Delete unique permissions**) | The folder takes the library's permissions again and the group's grant is lost |
+
+#### Things to Know
+---
+
+| Item | Detail |
+|------|--------|
+| Guest access expiry | SharePoint's guest expiry setting applies to guests invited to a site or given files and folders directly. A guest with access through a group is neither, so it most likely won't remove them (inferred, not documented). Review the group instead, or use Entra access reviews (Entra ID P2 or ID Governance) |
+| Changes aren't instant | Microsoft doesn't publish how long SharePoint takes to pick up a group membership change. Confirm with **Check Permissions** |
+| Permission scopes | Each folder with broken inheritance is one scope, however many members its group has. A library supports 50,000 unique scopes; Microsoft recommends staying under 5,000 |
+
 ## Access
 ---
 
@@ -470,6 +618,7 @@ Set-PnPRequestAccessEmails -Disabled                        # off
 | Conditional Access | **Entra ID > Monitoring & health > Sign-in logs** > the guest's sign-in > **Conditional Access** tab | Location policy **Not applied**, MFA policy **Success** |
 | Folder access | Folder > **Details > Manage access** | Guest listed |
 | Site access | **Entra ID > Groups** > `SG-EXT-<site>-Members` or `-Visitors` > **Members** | Guest listed |
+| Folder access (group) | Folder > **Manage access** > **Advanced settings** > **Check Permissions** > the guest | Edit or Read given through `SG-EXT-<company>-Edit` or `-Read` |
 
 ```powershell
 # The guest and their invitation state
@@ -481,7 +630,7 @@ Get-MgAuditLogSignIn -Filter "userId eq '$($guest.Id)'" -Top 5 |
   Select-Object CreatedDateTime, AppDisplayName, ConditionalAccessStatus,
     @{n='Country';e={$_.Location.CountryOrRegion}}, @{n='Error';e={$_.Status.ErrorCode}}
 
-# The guest's group memberships (site access comes from the SG-EXT group)
+# The guest's group memberships (site and folder access come from the SG-EXT groups)
 Get-MgUserMemberOf -UserId $guest.Id | ForEach-Object { $_.AdditionalProperties.displayName }
 ```
 
@@ -509,6 +658,10 @@ Conditional Access works out location from the sign-in's public IP address. Prof
 | No way to request access on the access denied page | Access requests are off for the site | [Access Requests](#access-requests): turn on **Allow access requests** |
 | Approver gets "Access Denied" on Access requests, or "Request approval failed" | The approver isn't a site admin or in the site's default Owners group | Add them to the Owners group |
 | Site owners don't receive request emails | The site uses mail-enabled security groups | Send requests to a **Specific email** address instead |
+| Guest in the folder group gets "Access Denied" on the folder | **Limited-access user permission lockdown mode** is active on the site | **Site settings > Site collection features** > deactivate it. Other features, such as publishing, may need it |
+| Guest with folder group access can't open the site home page | Expected: the group has only Limited Access above the folder | Send the folder URL |
+| Guest can't open one subfolder or file inside the EXT folder | That item has its own permissions | [Items With Their Own Permissions](#items-with-their-own-permissions) |
+| A new site member can't open the EXT folder | They were given a permission level directly on the site instead of being added to the Members group | Add them to the Members group, or to the folder |
 
 ## References
 ---
@@ -527,3 +680,21 @@ Conditional Access works out location from the sign-in's public IP address. Prof
 - Share a site: https://support.microsoft.com/office/share-a-site-958771a8-d041-4eb8-b51c-afea2eae3658
 - B2B collaboration invitation redemption: https://learn.microsoft.com/entra/external-id/redemption-experience
 - Set up and manage access requests: https://support.microsoft.com/office/set-up-and-manage-access-requests-94b26e0b-2822-49d4-929a-8455698654b3
+- Manage permission scopes in SharePoint: https://learn.microsoft.com/sharepoint/manage-permission-scope
+- Permission levels in SharePoint: https://learn.microsoft.com/sharepoint/understanding-permission-levels
+- Customize SharePoint site permissions: https://learn.microsoft.com/sharepoint/customize-sharepoint-site-permissions
+- Sharing and permissions in the SharePoint modern experience: https://learn.microsoft.com/sharepoint/modern-experience-sharing-permissions
+- Overview of site permissions in SharePoint Server (permission inheritance): https://learn.microsoft.com/sharepoint/sites/overview-of-site-permissions-in-sharepoint-server#about-permission-inheritance
+- Role, inheritance, elevation of privilege, and password changes in SharePoint: https://learn.microsoft.com/sharepoint/dev/general-development/role-inheritance-elevation-of-privilege-and-password-changes-in-sharepoint
+- Authorization, users, groups, and the object model in SharePoint: https://learn.microsoft.com/sharepoint/dev/general-development/authorization-users-groups-and-the-object-model-in-sharepoint
+- SharePoint limits: https://learn.microsoft.com/office365/servicedescriptions/sharepoint-online-service-description/sharepoint-online-limits
+- "Access Denied" error when trying to access a shared folder: https://learn.microsoft.com/troubleshoot/sharepoint/sharing-and-permissions/access-denied-shared-folder
+- SharePoint invitation sent to a distribution list works for only one user: https://learn.microsoft.com/troubleshoot/sharepoint/sharing-and-permissions/invitation-to-list-works-for-one-user
+- Troubleshoot entitlement management (SharePoint libraries and documents): https://learn.microsoft.com/entra/id-governance/entitlement-management-troubleshoot
+- Troubleshoot B2B collaboration: https://learn.microsoft.com/entra/external-id/troubleshoot
+- B2B collaboration FAQ: https://learn.microsoft.com/entra/external-id/faq
+- Manage guest access with access reviews: https://learn.microsoft.com/entra/id-governance/manage-guest-access-with-access-reviews
+- PnP PowerShell Set-PnPListItemPermission: https://pnp.github.io/powershell/cmdlets/Set-PnPListItemPermission.html
+- PnP script sample, reset files permission unique to inherited: https://pnp.github.io/script-samples/reset-files-permission-unique-to-inherited/README.html
+- Microsoft Q&A, "Share everything in this folder, even items with unique permissions": https://learn.microsoft.com/answers/a/2014538
+- Microsoft Q&A, external guest access to a restricted subfolder: https://learn.microsoft.com/answers/a/12760547
