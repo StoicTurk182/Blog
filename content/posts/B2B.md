@@ -15,12 +15,14 @@ socialShare: true
 # SharePoint B2B Guest Sharing: Prep, Setup, Invite and Access
 
 ## Overview
+---
 
 Between May and July 2026, Microsoft switched on SharePoint and OneDrive integration with Microsoft Entra B2B for all commercial tenants, and it can't be turned off. Every time someone shares with a named external person, Entra creates a guest account for them, and Entra's own settings decide whether the share is allowed. That makes external sharing depend on settings spread across three admin centres, which is why it can seem obscure.
 
 This post condenses a lab into four stages: prep, setup, invite and access. Each step gives the admin centre path first, then the PowerShell equivalent where scripting helps. Group-based access, to a whole site or to a single folder, is done in the admin centre only, where it is easier to control. The scripts look up the tenant, site, library, policies and IDs through Graph, so the only values you type are in the inputs block in [Prep](#inputs-and-discovery). The admin centre steps were tested in the lab. The scripts are built from Microsoft's documentation; test them in a lab tenant before using them in production.
 
 ### How B2B Sharing Works
+---
 
 1. A user shares a folder, or an admin invites an external email address.
 2. Entra checks who is allowed to invite and which domains are allowed, then creates a guest account (User type **Guest**).
@@ -28,6 +30,7 @@ This post condenses a lab into four stages: prep, setup, invite and access. Each
 4. Your tenant's Conditional Access policies run, and the guest gets access to what was shared.
 
 ### Lab Environment
+---
 
 | Item | Value |
 |------|-------|
@@ -37,6 +40,7 @@ This post condenses a lab into four stages: prep, setup, invite and access. Each
 | Test guest | Personal Microsoft account |
 
 ### The Short Version
+---
 
 | Access needed | Method | Admin needed |
 |---------------|--------|--------------|
@@ -47,8 +51,10 @@ This post condenses a lab into four stages: prep, setup, invite and access. Each
 The two group methods each have their place. The site group gives an external company the whole site. The folder group gives them one folder and keeps the rest of the site private. Both are controlled from Entra group membership, so removing a guest from the group removes their access.
 
 ## Prep
+---
 
 ### Roles
+---
 
 | Task | Minimum role |
 |------|--------------|
@@ -63,6 +69,7 @@ The two group methods each have their place. The site group gives an external co
 | Approve access requests | Member of the site's default Owners group |
 
 ### Modules and Connections
+---
 
 Each scope is listed with the step that needs it. With these granted, the scripts find the tenant, site, library, policies, roles and groups themselves.
 
@@ -86,6 +93,7 @@ Connect-MgGraph -Scopes $Scopes -NoWelcome
 ```
 
 ### Inputs and Discovery
+---
 
 Run this once per session. The inputs are the only values that change from job to job; everything else comes from Graph, and later commands reuse these variables.
 
@@ -117,6 +125,7 @@ Connect-SPOService -Url $AdminUrl
 ```
 
 ### Check the Current State
+---
 
 Record these values before changing anything.
 
@@ -142,10 +151,12 @@ Record these values before changing anything.
 ```
 
 ## Setup
+---
 
 Every one of these settings has to allow the guest; whichever is most restrictive wins.
 
 ### Step 1: Guest Invite Settings
+---
 
 When a user shares with a new external address, Entra checks whether that user is allowed to invite guests. If they aren't, the share fails with "Guest invitations not allowed for your company".
 
@@ -171,6 +182,7 @@ if ((Invoke-MgGraphRequest GET "$Graph/policies/authorizationPolicy").allowInvit
 ```
 
 ### Step 2: Assign Guest Inviter
+---
 
 Skip this step if you chose the member option in Step 1. Users with Guest Inviter can invite even when only admin roles are allowed to. They don't need the SharePoint Administrator role to share.
 
@@ -205,6 +217,7 @@ New-MgRoleManagementDirectoryRoleAssignment -DirectoryScopeId "/" -PrincipalId $
 ```
 
 ### Step 3: Guest Sign-In Defaults
+---
 
 Both of these are on by default. Check they haven't been changed.
 
@@ -227,6 +240,7 @@ if ((Invoke-MgGraphRequest GET $otpUri).allowExternalIdToUseEmailOtp -eq "disabl
 ```
 
 ### Step 4: SharePoint Sharing Level
+---
 
 Use **New and existing guests**. Guests then have to sign in, so Conditional Access applies to them. With **Anyone** links, people open content without signing in, so no Entra policy applies.
 
@@ -258,6 +272,7 @@ Set-SPOSite -Identity $SiteUrl -SharingCapability ExternalUserSharingOnly -Defau
 ```
 
 ### Step 5: Conditional Access
+---
 
 This was what blocked guests in the lab. In a Conditional Access policy, **All users** includes guests, so the UK-only policy also blocked any guest signing in from outside the UK. The fix is to exclude B2B guests from the location policy and keep requiring MFA for them.
 
@@ -335,8 +350,10 @@ Leave guests included in the MFA policy (**All users**, **Require multifactor au
 Allow 15 to 60 minutes for invite settings and role assignments to take effect before you test.
 
 ## Invite
+---
 
 ### Folder-Level Invite
+---
 
 This is the best default for a new external user: one step, no admin involved, and access to that folder only.
 
@@ -362,6 +379,7 @@ Invoke-MgInviteDriveItem -DriveId $Drive.id -DriveItemId $item.id -BodyParameter
 ```
 
 ### Site-Level Invite
+---
 
 Microsoft's documentation says site owners can share a site with new guests, but in this lab **Share site** wouldn't add an external user who wasn't already in the directory. The method below creates the guest in Entra with site access already in place. The site's access comes from a security group, and each guest is added to that group as they're created, before they open the invitation. It's done in the admin centre, where each step is visible and easy to control.
 
@@ -390,10 +408,12 @@ Microsoft's documentation says site owners can share a site with new guests, but
 The guest has site access through the group from the moment they're created. The invite email's **Accept invitation** button opens My Apps, not your site, and the portal has no setting to change that, so the site URL in your message is what the guest should open. To remove a guest's site access, remove them from the group.
 
 ## Folder-Level Access Through a Security Group
+---
 
 The site-level method gives an external company the whole site. When they should only see one folder, use the same pattern on the folder: grant an EXT security group on the folder once, then create each guest in Entra with that group assigned. Access is still controlled from Entra group membership, and the rest of the site stays private. Microsoft documents this pattern: entitlement management can't target a single document library or document, and Microsoft's answer is an Entra security group used in SharePoint to control access to it. This method follows Microsoft's documentation and wasn't part of the original lab.
 
 ### When to Use Which
+---
 
 | | Folder share (Specific people) | Folder group | Site group |
 |---|---|---|---|
@@ -404,6 +424,7 @@ The site-level method gives an external company the whole site. When they should
 | Best for | One-off shares | Repeat guests from one company who need one folder | A company that needs the whole site |
 
 ### Set Up the Folder
+---
 
 Do this once per external company. The site's external sharing must already allow guests ([Step 4](#step-4-sharepoint-sharing-level)). Break inheritance while the folder holds fewer than 100,000 items; above that it can't be done.
 
@@ -423,6 +444,7 @@ Do this once per external company. The site's external sharing must already allo
 Use one group per external company. Guests who are members of an Entra group can see its other members under **My profile > Groups I'm in**, unless guest user access restrictions have been tightened. External users can only be added to assigned or security groups, not groups that come from on-premises AD, and distribution lists aren't supported for SharePoint permissions.
 
 ### Invite Each Guest
+---
 
 The same as the site-level method, with the folder group assigned.
 
@@ -438,6 +460,7 @@ The same as the site-level method, with the folder group assigned.
 Copy the folder URL from the browser's address bar with the folder open. The guest has only Limited Access above the folder, so they can't browse to it from the site home page; the folder URL is what they open. A guest invited at an email address that isn't their sign-in name (UPN) can't redeem through a direct link and has to use the link in the invitation email first.
 
 ### How Inheritance Works Here
+---
 
 **Stop Inheriting Permissions** cuts the folder off from the library above it, not from its contents.
 
@@ -459,6 +482,7 @@ The folder can't keep inheriting and also have the group added, because SharePoi
 Above the folder, SharePoint gives the group Limited Access on the library and the site. Limited Access only lets the page around the folder render and grants nothing else. If the **Limited-access user permission lockdown mode** site collection feature is active, folder-only access fails with "Access Denied".
 
 ### Site Members and the Folder
+---
 
 The folder lists the site's Members group itself, not a copy of its people. Whether a person with site access also reaches the folder depends on how they were given that access:
 
@@ -472,6 +496,7 @@ The folder lists the site's Members group itself, not a copy of its people. Whet
 On sites with EXT folders, give people access through the Owners, Members or Visitors groups, or add the person or group to the folder as well.
 
 ### Items With Their Own Permissions
+---
 
 An item inside the folder that already has its own permissions, usually because someone shared it directly, doesn't inherit from the folder and won't get the group's access. Check before you hand over access. The script uses PnP PowerShell with `$SiteUrl`, `$Drive`, `$FolderPath` and `$PnPClientId` from [Inputs and Discovery](#inputs-and-discovery). It reads the whole library, so a large library takes longer.
 
@@ -508,6 +533,7 @@ Resetting removes every unique entry on the item, including direct grants, and l
 A Microsoft Q&A forum answer describes a **Share everything in this folder, even items with unique permissions** option in the modern Share dialog, and another reports that sharing a parent folder this way can open subfolders that were restricted on purpose. This isn't in Microsoft's documentation, so use **Grant Permissions** for the group as above.
 
 ### Remove Access
+---
 
 | Action | Effect |
 |--------|--------|
@@ -516,6 +542,7 @@ A Microsoft Q&A forum answer describes a **Share everything in this folder, even
 | Restore inheritance on the folder (**Delete unique permissions**) | The folder takes the library's permissions again and the group's grant is lost |
 
 ### Things to Know
+---
 
 | Item | Detail |
 |------|--------|
@@ -524,8 +551,10 @@ A Microsoft Q&A forum answer describes a **Share everything in this folder, even
 | Permission scopes | Each folder with broken inheritance is one scope, however many members its group has. A library supports 50,000 unique scopes; Microsoft recommends staying under 5,000 |
 
 ## Access
+---
 
 ### Guest First Sign-In
+---
 
 1. Open the SharePoint link from the sharing email, or the site or folder URL, in a private browser window. The address must start with `https://contoso.sharepoint.com/`.
 2. Sign in with a work or school account or a Microsoft account, or select **Send code** for an emailed passcode.
@@ -536,6 +565,7 @@ A Microsoft Q&A forum answer describes a **Share everything in this folder, even
 With MFA trust disabled, every guest registers MFA in your tenant. Guests with a work account also complete their own organisation's MFA first. Personal Microsoft account and emailed-code guests always do MFA in your tenant.
 
 ### Access Requests
+---
 
 An access request is how someone asks a site owner for access they don't have. This part wasn't tested in the lab; the steps follow Microsoft's documentation.
 
@@ -579,6 +609,7 @@ Set-PnPRequestAccessEmails -Disabled                        # off
 ```
 
 ### Verify
+---
 
 | Check | Admin centre | What to look for |
 |-------|--------------|------------------|
@@ -603,6 +634,7 @@ Get-MgUserMemberOf -UserId $guest.Id | ForEach-Object { $_.AdditionalProperties.
 ```
 
 ### What the Lab Showed
+---
 
 | Sign-in from outside the UK | Result | Why |
 |-----------------------------|--------|-----|
@@ -613,6 +645,7 @@ Get-MgUserMemberOf -UserId $guest.Id | ForEach-Object { $_.AdditionalProperties.
 Conditional Access works out location from the sign-in's public IP address. Profile fields such as Usage location or Country have no effect on it.
 
 ### Troubleshooting
+---
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
@@ -630,6 +663,7 @@ Conditional Access works out location from the sign-in's public IP address. Prof
 | A new site member can't open the EXT folder | They were given a permission level directly on the site instead of being added to the Members group | Add them to the Members group, or to the folder |
 
 ## References
+---
 
 - SharePoint and OneDrive integration with Microsoft Entra B2B: https://learn.microsoft.com/sharepoint/sharepoint-azureb2b-integration
 - Configure external collaboration settings: https://learn.microsoft.com/entra/external-id/external-collaboration-settings-configure
