@@ -12,8 +12,44 @@ authorBio: "Systems administration and IT infrastructure"
 featuredImage: "/images/posts/pexels-kevin-ku-92347-577585.jpg"
 socialShare: true
 ---
-
 # SharePoint B2B Guest Sharing: Prep, Setup, Invite and Access
+
+**Table of Contents**
+
+1. [Overview](#overview)
+	1. [How B2B Sharing Works](#how-b2b-sharing-works)
+	2. [Lab Environment](#lab-environment)
+	3. [The Short Version](#the-short-version)
+2. [Prep](#prep)
+	1. [Roles](#roles)
+	2. [Modules and Connections](#modules-and-connections)
+	3. [Inputs and Discovery](#inputs-and-discovery)
+	4. [Check the Current State](#check-the-current-state)
+3. [Setup](#setup)
+	1. [Step 1: Guest Invite Settings](#step-1-guest-invite-settings)
+	2. [Step 2: Assign Guest Inviter](#step-2-assign-guest-inviter)
+	3. [Step 3: Guest Sign-In Defaults](#step-3-guest-sign-in-defaults)
+	4. [Step 4: SharePoint Sharing Level](#step-4-sharepoint-sharing-level)
+	5. [Step 5: Conditional Access](#step-5-conditional-access)
+4. [Invite](#invite)
+	1. [Folder-Level Invite](#folder-level-invite)
+	2. [Site-Level Invite](#site-level-invite)
+5. [Folder-Level Access Through a Security Group](#folder-level-access-through-a-security-group)
+	1. [When to Use Which](#when-to-use-which)
+	2. [Set Up the Folder](#set-up-the-folder)
+	3. [Invite Each Guest](#invite-each-guest)
+	4. [How Inheritance Works Here](#how-inheritance-works-here)
+	5. [Site Members and the Folder](#site-members-and-the-folder)
+	6. [Items With Their Own Permissions](#items-with-their-own-permissions)
+	7. [Remove Access](#remove-access)
+	8. [Things to Know](#things-to-know)
+6. [Access](#access)
+	1. [Guest First Sign-In](#guest-first-sign-in)
+	2. [Access Requests](#access-requests)
+	3. [Verify](#verify)
+	4. [What the Lab Showed](#what-the-lab-showed)
+	5. [Troubleshooting](#troubleshooting)
+7. [References](#references)
 
 ## Overview
 ---
@@ -408,12 +444,12 @@ Microsoft's documentation says site owners can share a site with new guests, but
 
 The guest has site access through the group from the moment they're created. The invite email's **Accept invitation** button opens My Apps, not your site, and the portal has no setting to change that, so the site URL in your message is what the guest should open. To remove a guest's site access, remove them from the group.
 
-### Folder-Level Access Through a Security Group
+## Folder-Level Access Through a Security Group
 ---
 
 The site-level method gives an external company the whole site. When they should only see one folder, use the same pattern on the folder: grant an EXT security group on the folder once, then create each guest in Entra with that group assigned. Access is still controlled from Entra group membership, and the rest of the site stays private. Microsoft documents this pattern: entitlement management can't target a single document library or document, and Microsoft's answer is an Entra security group used in SharePoint to control access to it. This method follows Microsoft's documentation and wasn't part of the original lab.
 
-#### When to Use Which
+### When to Use Which
 ---
 
 | | Folder share (Specific people) | Folder group | Site group |
@@ -424,7 +460,7 @@ The site-level method gives an external company the whole site. When they should
 | Remove access | Folder > **Manage access**, per guest | Remove the guest from the group | Remove the guest from the group |
 | Best for | One-off shares | Repeat guests from one company who need one folder | A company that needs the whole site |
 
-#### Set Up the Folder
+### Set Up the Folder
 ---
 
 Do this once per external company. The site's external sharing must already allow guests ([Step 4](#step-4-sharepoint-sharing-level)). Break inheritance while the folder holds fewer than 100,000 items; above that it can't be done.
@@ -444,7 +480,7 @@ Do this once per external company. The site's external sharing must already allo
 
 Use one group per external company. Guests who are members of an Entra group can see its other members under **My profile > Groups I'm in**, unless guest user access restrictions have been tightened. External users can only be added to assigned or security groups, not groups that come from on-premises AD, and distribution lists aren't supported for SharePoint permissions.
 
-#### Invite Each Guest
+### Invite Each Guest
 ---
 
 The same as the site-level method, with the folder group assigned.
@@ -460,7 +496,7 @@ The same as the site-level method, with the folder group assigned.
 
 Copy the folder URL from the browser's address bar with the folder open. The guest has only Limited Access above the folder, so they can't browse to it from the site home page; the folder URL is what they open. A guest invited at an email address that isn't their sign-in name (UPN) can't redeem through a direct link and has to use the link in the invitation email first.
 
-#### How Inheritance Works Here
+### How Inheritance Works Here
 ---
 
 **Stop Inheriting Permissions** cuts the folder off from the library above it, not from its contents.
@@ -482,7 +518,7 @@ The folder can't keep inheriting and also have the group added, because SharePoi
 
 Above the folder, SharePoint gives the group Limited Access on the library and the site. Limited Access only lets the page around the folder render and grants nothing else. If the **Limited-access user permission lockdown mode** site collection feature is active, folder-only access fails with "Access Denied".
 
-#### Site Members and the Folder
+### Site Members and the Folder
 ---
 
 The folder lists the site's Members group itself, not a copy of its people. Whether a person with site access also reaches the folder depends on how they were given that access:
@@ -496,7 +532,7 @@ The folder lists the site's Members group itself, not a copy of its people. Whet
 
 On sites with EXT folders, give people access through the Owners, Members or Visitors groups, or add the person or group to the folder as well.
 
-#### Items With Their Own Permissions
+### Items With Their Own Permissions
 ---
 
 An item inside the folder that already has its own permissions, usually because someone shared it directly, doesn't inherit from the folder and won't get the group's access. Check before you hand over access. The script uses PnP PowerShell with `$SiteUrl`, `$Drive`, `$FolderPath` and `$PnPClientId` from [Inputs and Discovery](#inputs-and-discovery). It reads the whole library, so a large library takes longer.
@@ -533,7 +569,7 @@ Resetting removes every unique entry on the item, including direct grants, and l
 
 A Microsoft Q&A forum answer describes a **Share everything in this folder, even items with unique permissions** option in the modern Share dialog, and another reports that sharing a parent folder this way can open subfolders that were restricted on purpose. This isn't in Microsoft's documentation, so use **Grant Permissions** for the group as above.
 
-#### Remove Access
+### Remove Access
 ---
 
 | Action | Effect |
@@ -542,7 +578,7 @@ A Microsoft Q&A forum answer describes a **Share everything in this folder, even
 | Remove the group from the folder | The group is removed from the folder and from any uniquely secured scopes below it |
 | Restore inheritance on the folder (**Delete unique permissions**) | The folder takes the library's permissions again and the group's grant is lost |
 
-#### Things to Know
+### Things to Know
 ---
 
 | Item | Detail |
