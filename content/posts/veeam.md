@@ -15,7 +15,6 @@ socialShare: true
 ---
 
 
----
 # Comprehensive Guide: Veeam Agent-Level Backups with User Self-Service
 ## Linux VMs & Windows Workstations
 ---

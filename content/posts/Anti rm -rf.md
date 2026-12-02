@@ -12,7 +12,8 @@ toc: true
 ---
 
 
-# The Evil Command 
+## The Evil Command
+---
 
 *A single command, or a slight variation of it, has led to the death of thousands of innocent servers. The most frustrating part? It is entirely preventable. I consider the following setup a mandatory part of any deployment process—even for non-production systems. For a sobering reminder of the absolute worst-case scenario, [read this account](https://www.reddit.com/r/cscareerquestions/comments/1qjsfv8/accidentally_rm_rfd_a_production_server/) of a production server being wiped in an instant.*
 

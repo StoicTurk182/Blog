@@ -82,10 +82,17 @@
         <link rel="stylesheet" {{ printf `href="%s"` $googleFontsLink | safeHTMLAttr }}>
         {{- end }}
 
-        {{ $style := resources.Get "css/style.css" | resources.ExecuteAsTemplate "css/style.css" . -}}
+        {{- /* style.css and customCSS (assets/css/) are fingerprinted so the URL changes
+               whenever the content does; nginx serves .css with a 1-year immutable cache. */ -}}
+        {{ $style := resources.Get "css/style.css" | resources.ExecuteAsTemplate "css/style.css" . | minify | fingerprint -}}
         <link rel="stylesheet" href="{{ $style.RelPermalink }}">
         {{ range .Site.Params.customCSS -}}
-        <link rel="stylesheet" href="{{ . | relURL }}">
+          {{ with resources.Get . -}}
+            {{ $css := . | minify | fingerprint -}}
+            <link rel="stylesheet" href="{{ $css.RelPermalink }}">
+          {{- else -}}
+            {{ errorf "customCSS: %q not found under assets/" . }}
+          {{- end }}
         {{- end }}
 
         {{- with .OutputFormats.Get "rss" }}

@@ -573,7 +573,7 @@ Then disable `Default allow LAN to any` and `Default allow LAN IPv6 to any` and 
 
 Server-to-server traffic stays on the same subnet and never crosses pfSense, so AD replication between DCs is unaffected. Replies to client-initiated sessions from VLAN 102 are allowed by pfSense state tracking.
 
-### Part 8: Verification
+## Part 8: Verification
 ---
 
 Servers, HOST: re-run the block in [Verify](#verify).

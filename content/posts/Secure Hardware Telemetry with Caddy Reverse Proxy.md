@@ -412,16 +412,14 @@ If authentication is enabled, you will be prompted for credentials. Accept the c
 | Delete | `sc.exe delete Caddy` |
 
 
-# Local Scheduled Task setup
-
-## LibreHardwareMonitor Setup Guide
+## LibreHardwareMonitor Setup
 ---
 
 Configuration guide for LibreHardwareMonitor with persistent settings and automatic restart watchdog.
 
 Repository: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
 
-## Download and Install
+### Download and Install
 ---
 
 1. Download latest release from: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases
@@ -434,7 +432,7 @@ Alternatively, install via WinGet:
 winget install LibreHardwareMonitor.LibreHardwareMonitor
 ```
 
-## Configure Web Server
+### Configure Web Server
 ---
 
 1. Open LibreHardwareMonitor
@@ -444,7 +442,7 @@ winget install LibreHardwareMonitor.LibreHardwareMonitor
 
 Avoid selecting Hyper-V virtual switch IPs (172.x.x.x range). Choose your physical NIC IP.
 
-## Configure Startup Behaviour
+### Configure Startup Behaviour
 ---
 
 1. **Options** > **Run On Windows Startup** (if available)
@@ -452,7 +450,7 @@ Avoid selecting Hyper-V virtual switch IPs (172.x.x.x range). Choose your physic
 3. **Options** > **Minimize To Tray**
 4. **Options** > **Minimize On Close**
 
-## Verify Web Server
+### Verify Web Server
 ---
 
 ```powershell
@@ -465,12 +463,12 @@ Browser test:
 http://localhost:8085/
 ```
 
-## Watchdog Task
+### Watchdog Task
 ---
 
 Creates a scheduled task that checks every 5 minutes and restarts LHM if not running.
 
-### Option A: Interactive Mode (Recommended)
+#### Option A: Interactive Mode (Recommended)
 ---
 
 Runs in your desktop session with visible tray icon. Use this if you need to access LHM settings or view the GUI.
@@ -489,7 +487,7 @@ $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoi
 Register-ScheduledTask -TaskName "LibreHardwareMonitor-Watchdog" -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description "Restarts LHM if not running (interactive)" -Force
 ```
 
-### Option B: Background Mode (Headless)
+#### Option B: Background Mode (Headless)
 ---
 
 Runs as SYSTEM in session 0. No tray icon visible. Use for servers or headless monitoring where GUI access is not required.
@@ -508,14 +506,14 @@ $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoi
 Register-ScheduledTask -TaskName "LibreHardwareMonitor-Watchdog" -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Description "Restarts LHM if not running (background)" -Force
 ```
 
-### Start Watchdog Immediately
+#### Start Watchdog Immediately
 ---
 
 ```powershell
 Start-ScheduledTask -TaskName "LibreHardwareMonitor-Watchdog"
 ```
 
-### Test Watchdog
+#### Test Watchdog
 ---
 
 ```powershell
@@ -529,26 +527,26 @@ Start-ScheduledTask -TaskName "LibreHardwareMonitor-Watchdog"
 Get-Process -Name "LibreHardwareMonitor"
 ```
 
-### Verify Watchdog
+#### Verify Watchdog
 ---
 
 ```powershell
 Get-ScheduledTask -TaskName "LibreHardwareMonitor-Watchdog" | Select-Object TaskName, State
 ```
 
-### Remove Watchdog
+#### Remove Watchdog
 ---
 
 ```powershell
 Unregister-ScheduledTask -TaskName "LibreHardwareMonitor-Watchdog" -Confirm:$false
 ```
 
-## Persistent Settings
+### Persistent Settings
 ---
 
 Settings are stored in `LibreHardwareMonitor.config` in the application folder.
 
-### Lock Settings (Read-Only)
+#### Lock Settings (Read-Only)
 ---
 
 Prevents accidental changes after configuration is complete:
@@ -557,7 +555,7 @@ Prevents accidental changes after configuration is complete:
 Set-ItemProperty -Path "C:\LibreHardwareMonitor\LibreHardwareMonitor.config" -Name IsReadOnly -Value $true
 ```
 
-### Unlock Settings
+#### Unlock Settings
 ---
 
 Required before making changes:
@@ -566,21 +564,21 @@ Required before making changes:
 Set-ItemProperty -Path "C:\LibreHardwareMonitor\LibreHardwareMonitor.config" -Name IsReadOnly -Value $false
 ```
 
-### Backup Settings
+#### Backup Settings
 ---
 
 ```powershell
 Copy-Item "C:\LibreHardwareMonitor\LibreHardwareMonitor.config" "C:\LibreHardwareMonitor\LibreHardwareMonitor.config.bak"
 ```
 
-### Restore Settings
+#### Restore Settings
 ---
 
 ```powershell
 Copy-Item "C:\LibreHardwareMonitor\LibreHardwareMonitor.config.bak" "C:\LibreHardwareMonitor\LibreHardwareMonitor.config" -Force
 ```
 
-## Verification Commands
+### Verification Commands
 ---
 
 Check LHM process:
@@ -601,10 +599,10 @@ Check which IP the web server is bound to:
 Get-NetTCPConnection -LocalPort 8085 -State Listen | Select-Object LocalAddress, LocalPort
 ```
 
-## Troubleshooting
+### Troubleshooting
 ---
 
-### Web Server Not Responding
+#### Web Server Not Responding
 ---
 
 1. Verify LHM is running: `Get-Process -Name "LibreHardwareMonitor"`
@@ -612,7 +610,7 @@ Get-NetTCPConnection -LocalPort 8085 -State Listen | Select-Object LocalAddress,
 3. Confirm correct IP selected in Options > Remote Web Server > IP
 4. Restart LHM after changing web server settings
 
-### Bound to Wrong IP
+#### Bound to Wrong IP
 ---
 
 If bound to Hyper-V IP (172.x.x.x):
@@ -620,26 +618,26 @@ If bound to Hyper-V IP (172.x.x.x):
 1. Options > Remote Web Server > IP > Select correct LAN IP
 2. Uncheck then re-check Run to restart web server
 
-### Settings Not Persisting
+#### Settings Not Persisting
 ---
 
 1. Close LHM properly via tray icon > Exit (not Task Manager kill)
 2. Check config file exists: `Test-Path "C:\LibreHardwareMonitor\LibreHardwareMonitor.config"`
 3. Check file is not read-only when trying to save
 
-### Watchdog Not Starting LHM
+#### Watchdog Not Starting LHM
 ---
 
 1. Verify path is correct in task
 2. Check task is running with correct principal (SYSTEM for background, username for interactive)
 3. View task history in Task Scheduler for errors
 
-### LHM Running But No Tray Icon
+#### LHM Running But No Tray Icon
 ---
 
 This occurs when using Background Mode (Option B). The process runs in session 0 (SYSTEM) which is isolated from your desktop. Switch to Interactive Mode (Option A) if you need tray access.
 
-## Directory Structure
+### Directory Structure
 ---
 
 ```powershell
@@ -650,7 +648,7 @@ C:\LibreHardwareMonitor\
 └── [other DLLs]
 ```
 
-## Integration with Caddy Proxy
+### Integration with Caddy Proxy
 ---
 
 After configuring LHM, use the Caddy proxy script for secure Tailscale access:
@@ -665,7 +663,7 @@ Access via Tailscale:
 https://<tailscale-ip>:8086/
 ```
 
-## References
+### LibreHardwareMonitor References
 ---
 
 - LibreHardwareMonitor GitHub: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor

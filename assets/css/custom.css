@@ -1465,49 +1465,147 @@ article:where(.professional-post) table code {
 }
 
 
+/* =============================================================================
+   TABLE OF CONTENTS - posts and projects (single.html, projects/single.html)
+   Same terminal look as the sidebar widgets in PROMPT WIDGETS & FILTER, since
+   the TOC is navigation too, and the same --prompt-* / --widget-* variables:
+
+     .toc h2        $ table of contents   (mono, lowercase, red rule below)
+     .toc li        numbered 1 / 1 / 1 (H2 / H3 / H4), letters a, b, c for
+                    H5 subsections, in red mono; a light rule between H2
+                    groups, like the widget item rules
+     .toc a         black text; dotted red underline + blinking cursor on
+                    hover/focus; red when pressed
+
+   Mainroad's style.css sets ol { padding: 0 } on every list, so each level's
+   indent is restored here. Levels come from [markup.tableOfContents] in
+   hugo.toml (startLevel 2, endLevel 5, ordered true).
+   ============================================================================= */
 :where(.professional-post) .toc {
-  background: none;
-  border-left: 3px solid #ff0000;
-  border-top: none;
-  border-right: none;
-  border-bottom: none;
-  padding: 1.5rem;
-  border-radius: 8px;
   margin: 2rem 0;
+  padding: 0;
   width: fit-content;
-  color: black;
+  min-width: min(100%, 300px);
+  max-width: 100%;
+  font-weight: 400;
+  color: var(--prompt-text);
+  background: none;
+  border: none;
+  border-radius: 0;
 }
 
 :where(.professional-post) .toc h2 {
-  margin-top: 0;
-  font-size: 1.1rem;
+  margin: 0 0 12px;
+  padding: 0 0 12px;
+  font-family: var(--prompt-font);
+  font-size: var(--widget-title-size);
+  font-weight: var(--widget-title-weight);
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: lowercase;
+  color: var(--prompt-text);
+  border-bottom: 1px solid var(--prompt-accent);
 }
 
-:where(.professional-post) .toc nav > ol,
-:where(.professional-post) .toc nav > ul {
-  padding-left: 1.2rem;
+:where(.professional-post) .toc h2::before {
+  content: var(--widget-title-prompt);
+  color: var(--prompt-accent);
+  white-space: pre;
+}
+
+/* ---------- levels: indent and numbering ---------- */
+:where(.professional-post) .toc nav ol {
+  list-style: decimal outside;
   margin: 0;
+  padding-left: 1.6em;
+  line-height: 1.4;
 }
 
-:where(.professional-post) .toc ol,
-:where(.professional-post) .toc ul {
-  line-height: 1.8;
+:where(.professional-post) .toc nav ol ol {
+  margin: 2px 0 0;
 }
 
-:where(.professional-post) .toc li {
-  margin: 0.4rem 0;
- color: black;
+/* H5 subsections: letters */
+:where(.professional-post) .toc nav ol ol ol ol {
+  list-style-type: lower-alpha;
 }
 
+/* H2 groups, separated like the widget items */
+:where(.professional-post) .toc nav > ol > li {
+  margin: 0;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--widget-rule);
+}
+
+:where(.professional-post) .toc nav > ol > li:last-child {
+  border-bottom: none;
+}
+
+:where(.professional-post) .toc nav ol ol li {
+  margin: 0;
+  padding: 2px 0;
+}
+
+/* numbers in the prompt font and accent, like the widget marker */
+:where(.professional-post) .toc li::marker {
+  font-family: var(--prompt-font);
+  font-size: var(--prompt-meta-size);
+  font-weight: 400;
+  color: var(--prompt-accent);
+}
+
+/* ---------- links ---------- */
 :where(.professional-post) .toc a {
-  
+  color: var(--prompt-text);
+  font-size: 14px;
+  font-weight: 500;
   text-decoration: none;
-  transition: color 0.2s;
+  transition: none;
 }
 
-:where(.professional-post) .toc a:hover {
-  color: #ff0000;
-}    
+:where(.professional-post) .toc nav ol ol a {
+  font-weight: 400;
+}
+
+:where(.professional-post) .toc a::after {
+  content: var(--prompt-cursor);
+  font-family: var(--prompt-font);
+  color: var(--prompt-accent);
+  margin-left: 1px;
+  opacity: 0;
+}
+
+:where(.professional-post) .toc a:hover,
+:where(.professional-post) .toc a:focus-visible {
+  color: var(--prompt-text);
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--prompt-accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+:where(.professional-post) .toc a:hover::after,
+:where(.professional-post) .toc a:focus-visible::after {
+  opacity: 1;
+  animation: prompt-cursor-blink 1s steps(1) infinite;
+}
+
+:where(.professional-post) .toc a:focus-visible {
+  outline: 1px solid var(--prompt-accent);
+  outline-offset: 2px;
+}
+
+:where(.professional-post) .toc a:active {
+  color: var(--prompt-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(.professional-post) .toc a:hover::after,
+  :where(.professional-post) .toc a:focus-visible::after {
+    animation: none;
+  }
+}
 
 
 @media (max-width: 1024px) {

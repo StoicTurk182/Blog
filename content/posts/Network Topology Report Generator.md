@@ -494,7 +494,8 @@ echo "📋 Deployment documentation: ${REPORT_DIR}"
 
 The information that is pulled is to be treated as OPSEC in the extreme!
 
-> #### Do's!
+### Do's
+---
 - Run with sudo for complete information
 - Generate reports before and after major changes
 - Store reports in backed-up locations
@@ -502,7 +503,8 @@ The information that is pulled is to be treated as OPSEC in the extreme!
 - Include reports in post-mortem documentation
 - Automate report generation for consistency
 
-> #### Don'ts! 
+### Don'ts
+---
 - Never commit unsanitized reports to public repositories
 - Avoid running without sudo (provides incomplete data)
 - Don't delete old reports without retention policy

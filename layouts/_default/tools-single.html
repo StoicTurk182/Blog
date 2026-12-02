@@ -43,7 +43,9 @@
 
         <!-- Main Content -->
         <article class="tool-article">
-            {{ .Content }}
+            {{- /* Obsidian-format pages start with "# Title"; the layout already prints
+                   .Title as the page H1, so a leading content H1 is dropped here. */ -}}
+            {{ .Content | replaceRE `^\s*<h1[^>]*>(?s:.*?)</h1>` "" | safeHTML }}
             
         </article>
 

@@ -122,9 +122,10 @@ Below are some details:
 ---
 
 
-# Essential Security Stack (for learning)
+### Essential Security Stack (for learning)
 ---
 
+```yaml
 monitoring:
   - CrowdSec (behavioral analysis)
   - Wazuh (SIEM & compliance, overkill but an amazing thing to lean)
@@ -137,6 +138,7 @@ network:
 application:
   - nginx with security headers
   - Regular vulnerability scanning
+```
 
 
 ## Conclusion
