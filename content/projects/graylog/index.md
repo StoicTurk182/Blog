@@ -50,6 +50,7 @@ Build guide for a single-node Graylog 7.2 deployment in Docker that ingests and 
 
 
 ## Overview
+---
 
 | Component | Purpose |
 |-----------|---------|
@@ -62,6 +63,7 @@ Build guide for a single-node Graylog 7.2 deployment in Docker that ingests and 
 The result is two separate log pipelines, each with its own index set and retention, plus one dashboard covering firewall and Windows security events.
 
 ## Architecture
+---
 
 ```
 pfSense  --syslog UDP 1514-->  Graylog input --> stream "pfSense" --> pipeline (parse) --> index set pfsense_*
@@ -72,6 +74,7 @@ Graylog  --27017------------>  MongoDB  (inside the Docker network)
 ```
 
 ## Prerequisites and Placeholders
+---
 
 | Requirement | Used in this build |
 |-------------|--------------------|
@@ -92,8 +95,10 @@ Replace these placeholders throughout:
 Graylog's own sizing guidance should be checked against expected volume. This build measured roughly 1.25 GB per day of pfSense logs at about 25 messages per second.
 
 ## Deploy the Graylog Stack
+---
 
 ### Step 1: Prepare the Host
+---
 
 Data Node runs OpenSearch, which requires a higher memory map limit:
 
@@ -105,6 +110,7 @@ sudo mkdir -p /opt/graylog && cd /opt/graylog
 ```
 
 ### Step 2: Create the Secrets File
+---
 
 ```bash
 PW_SECRET=$(pwgen -N 1 -s 96)
@@ -117,6 +123,7 @@ sudo chmod 600 .env
 `GRAYLOG_PASSWORD_SECRET` must be the same for Graylog and Data Node. Changing it later invalidates sessions and encrypted values such as access tokens.
 
 ### Step 3: Create the Compose File
+---
 
 Based on the official Graylog open-core compose file. Only the ports actually used are published, and they are bound to all interfaces so remote sources can reach them (the official example binds to `127.0.0.1`).
 
@@ -181,6 +188,7 @@ volumes:
 Syslog uses 1514 rather than 514 because Graylog in the container does not run as root, and ports below 1024 are privileged.
 
 ### Step 4: Start and Complete Preflight
+---
 
 ```bash
 cd /opt/graylog
@@ -200,6 +208,7 @@ sudo docker ps --format "table {{.Names}}\t{{.Image}}\t{{.Ports}}"
 ```
 
 ### Step 5: Create an API Token
+---
 
 Several steps use the REST API to avoid long manual UI entry.
 
@@ -217,12 +226,15 @@ curl -s -u "$TOKEN:token" -H 'Accept: application/json' "http://localhost:9000/a
 The password field is the literal word `token`. Any write request (POST, PUT) also needs the header `X-Requested-By: cli`.
 
 ## Host Firewall and Docker
+---
 
 Ports published by Docker bypass UFW, because Docker inserts its own iptables rules ahead of UFW. A UFW rule such as "allow 1514 only from the firewall" is not enforced for a published container port. Restrict sources at the network firewall (pfSense) instead, or follow Docker's guidance on the `DOCKER-USER` chain.
 
 ## pfSense Firewall Logs
+---
 
 ### Step 1: Syslog UDP Input
+---
 
 ```
 System > Inputs > Select input: Syslog UDP > Launch new input
@@ -239,6 +251,7 @@ System > Inputs > Select input: Syslog UDP > Launch new input
 In Graylog 7 the Input Setup Wizard opens. Route to a new stream named `pfSense` (see Step 3 for the index set), then Launch.
 
 ### Step 2: Enable pfSense Remote Logging
+---
 
 ```
 Status > System Logs > Settings > Remote Logging Options
@@ -260,6 +273,7 @@ sudo timeout 30 tcpdump -ni any udp port 1514 -c 5
 ```
 
 ### Step 3: Index Set and Stream
+---
 
 Create the index set first, from a template. Creating it from inside the input wizard can fail with a retention error (see Troubleshooting).
 
@@ -283,6 +297,7 @@ Streams > pfSense > Edit stream
 - Tick "Remove matches from Default Stream"
 
 ### Step 4: Parsing Pipeline
+---
 
 pfSense filter logs are CSV. Field positions follow the Netgate raw filter log format: 0 to 8 are common, 9 to 19 are IPv4 header fields, and ports follow at 20 and 21 for TCP and UDP only.
 
@@ -351,6 +366,7 @@ Edit connections > connect to stream "pfSense"
 ```
 
 ### Step 5: Friendly Interface Names
+---
 
 pfSense logs the real interface (`hn0`, `hn2.103`), not its name. List the mapping from the pfSense console banner or:
 
@@ -387,8 +403,10 @@ LIST
 Add each `pfSense iface ...` rule to Stage 1 of the pipeline. Check a new message shows `pf_action`, `pf_src_ip`, `pf_dst_port` and `pf_interface_name`.
 
 ## Windows Event Logs with Sidecar
+---
 
 ### Step 1: Beats Input
+---
 
 ```
 System > Inputs > Select input: Beats > Launch new input
@@ -404,6 +422,7 @@ System > Inputs > Select input: Beats > Launch new input
 In the wizard, route to a new stream `Windows`. Create a `Windows` index set first from the 14 Days Hot template (prefix `windows`, 1 shard, 0 replica), select it on the stream and tick "Remove matches from Default Stream".
 
 ### Step 2: Network Access
+---
 
 Windows hosts must reach Graylog on TCP 5044 (log data) and TCP 9000 (Sidecar fetches its configuration from the API). On pfSense, using aliases:
 
@@ -424,6 +443,7 @@ Test-NetConnection <GRAYLOG_IP> -Port 9000
 Both should return `TcpTestSucceeded : True`.
 
 ### Step 3: Install Sidecar
+---
 
 Create the Sidecar token:
 
@@ -442,6 +462,7 @@ On each server, download the latest `graylog_sidecar_installer_<version>.exe` fr
 The .exe registers and starts the `graylog-sidecar` service. The servers appear under `System > Sidecars > Overview`.
 
 ### Step 4: Winlogbeat Configuration
+---
 
 ```
 System > Sidecars > Configuration > Create Configuration
@@ -470,6 +491,7 @@ winlogbeat:
 `ignore_older` stops the first run from sending months of history.
 
 ### Step 5: Assign the Configuration
+---
 
 ```
 System > Sidecars > Administration > tick each server's winlogbeat row > Assign Configurations
@@ -495,6 +517,7 @@ curl -s -u "$TOKEN:token" "http://localhost:9000/api/system/fields" | jq -r '.fi
 ```
 
 ## Dashboard
+---
 
 One dashboard holds both firewall and Windows widgets. Leave the dashboard-level stream filter empty and set the stream on each widget.
 
@@ -528,6 +551,7 @@ Finishing touches:
 - Save the dashboard after each change
 
 ## Alerts
+---
 
 ```
 Alerts > Event Definitions > Create event definition > Condition: Filter & Aggregation
@@ -542,6 +566,7 @@ Alerts > Event Definitions > Create event definition > Condition: Filter & Aggre
 Events appear under `Alerts > Alerts & Events`. Email notifications additionally require SMTP settings in the Graylog configuration (`GRAYLOG_TRANSPORT_EMAIL_*` environment variables).
 
 ## Retention and Storage Sizing
+---
 
 Graylog deletes whole indices once they pass the index set's retention. It does not delete individual messages. With the templates used:
 
@@ -569,6 +594,7 @@ Peak storage per index set is roughly the daily growth multiplied by the "delete
 If the disk fills, the Data Node stops accepting writes at the OpenSearch flood-stage watermark (95% by default) and Graylog buffers in its journal. Keep the host under 80% used.
 
 ## Optional: Internal DNS for the Graylog Host
+---
 
 If the host's resolver does not know internal names (for example, Tailscale MagicDNS overwrites `/etc/resolv.conf`), point it at the domain controllers. First allow TCP and UDP 53 from `<GRAYLOG_IP>` to the DCs on any firewall in the path, then:
 
@@ -585,8 +611,10 @@ sudo docker exec graylog-graylog-1 getent hosts <dc1-hostname>.<domain>
 ```
 
 ## Troubleshooting
+---
 
 ### No messages on an input
+---
 
 ```bash
 sudo timeout 30 tcpdump -ni any udp port 1514 -c 5     # pfSense
@@ -596,6 +624,7 @@ sudo timeout 30 tcpdump -ni any tcp port 5044 -c 5     # Beats
 No packets means a network or firewall problem. Packets but no messages means an input or port mapping problem: confirm the port is under `ports:` in the compose file.
 
 ### Traffic blocked by pfSense
+---
 
 ```sh
 grep "<GRAYLOG_IP>" /var/log/filter.log | tail -5
@@ -604,6 +633,7 @@ grep "<GRAYLOG_IP>" /var/log/filter.log | tail -5
 A `block` line names the interface (for example `enc0` for IPsec), which tells you where to add a pass rule.
 
 ### "Could not create index set" in the input wizard
+---
 
 ```
 The duration between index_lifetime_max and index_lifetime_min <PT0S> cannot be shorter than time_size_optimizing_rotation_period <P1D>
@@ -612,28 +642,34 @@ The duration between index_lifetime_max and index_lifetime_min <PT0S> cannot be 
 The wizard left both retention values at 0. Create the index set under System > Indices from a template, then select it in the wizard.
 
 ### Messages in graylog_0 and the Default Stream
+---
 
 The stream is not assigned to its index set, or "Remove matches from Default Stream" is unticked. Edit the stream.
 
 ### Cannot unassign winlogbeat-default
+---
 
 It is assigned by tag. Clear the configuration's Assignment Tags, then unassign.
 
 ### Dashboard widget empty
+---
 
 - A "Reset Global Override" button means the dashboard's time range is overriding the widget
 - The dashboard-level stream filter hides other streams
 - The metric "Latest" on `timestamp` can return nothing. Use "Max" of `timestamp` for a last-seen column
 
 ### Line chart labels unreadable
+---
 
 Both Group By fields are on the same axis. Set `pf_action` to Column direction.
 
 ### Constant UDP 41641 blocks
+---
 
 UDP 41641 is Tailscale's default port. Hosts running Tailscale try direct peer connections that internal rules block. Filter with `AND NOT pf_dst_port:41641`.
 
 ## Verification Checklist
+---
 
 - [ ] `docker ps` shows graylog, datanode and mongodb running
 - [ ] Both inputs show RUNNING under System > Inputs
@@ -645,6 +681,7 @@ UDP 41641 is Tailscale's default port. Hosts running Tailscale try direct peer c
 - [ ] Index set sizes checked after 24 hours and retention adjusted
 
 ## References
+---
 
 - Graylog Docker Compose (official): https://github.com/Graylog2/docker-compose
 - Graylog system architecture and default ports: https://go2docs.graylog.org/current/planning_your_deployment/graylog_system_architecture.htm

@@ -13,6 +13,7 @@ The homelab now has centralised logging. A single Graylog 7.2 node in Docker col
 [Read the full project guide]({{< relref "/projects/graylog" >}})
 
 ## What It Does
+---
 
 - Parses pfSense firewall logs into fields: action, interface, source, destination, port and protocol
 - Collects Windows Server Application, System and Security logs through Graylog Sidecar and Winlogbeat
@@ -21,6 +22,7 @@ The homelab now has centralised logging. A single Graylog 7.2 node in Docker col
 - Separate index sets per source, with retention sized from measured daily growth
 
 ## Stack
+---
 
 | Component | Role |
 |-----------|------|
@@ -33,6 +35,7 @@ The homelab now has centralised logging. A single Graylog 7.2 node in Docker col
 The full build guide, including the compose file, parsing pipeline, Sidecar setup, dashboard queries and troubleshooting, is on the project page: [Graylog Log Management](/projects/graylog-log-management/)
 
 ## References
+---
 
 - Graylog system architecture: https://go2docs.graylog.org/current/planning_your_deployment/graylog_system_architecture.htm
 - Netgate - Remote logging with syslog: https://docs.netgate.com/pfsense/en/latest/monitoring/logs/remote.html

@@ -85,8 +85,10 @@ Build guide for a single Debian 13 (trixie) VPS administered through Webmin 2.x,
 
 
 ## Architecture Overview
+---
 
 ### Component Summary
+---
 
 | Layer | Component | Purpose | Exposure |
 |-------|-----------|---------|----------|
@@ -109,6 +111,7 @@ Build guide for a single Debian 13 (trixie) VPS administered through Webmin 2.x,
 | File share | Samba | Backup share | WireGuard only |
 
 ### Placeholder Reference
+---
 
 Replace every value below with your own before running any command.
 
@@ -133,6 +136,7 @@ Replace every value below with your own before running any command.
 | `alerts@example.com` | | Microsoft 365 mailbox used to send alerts |
 
 ### Access Model
+---
 
 ```
 Internet
@@ -156,8 +160,10 @@ WireGuard (wg0)
 Design principle: every administrative interface is bound to a private address (Tailscale or loopback) at the application level, and UFW is a second, independent layer. An application bound to a private IP is not reachable from the internet even if a UFW rule is wrong.
 
 ## Base OS Preparation
+---
 
 ### Update and Create the Admin Account
+---
 
 ```bash
 apt update && apt full-upgrade -y
@@ -174,6 +180,7 @@ ssh-copy-id -p 22 admin-user@203.0.113.10
 ```
 
 ### Unattended Upgrades
+---
 
 ```bash
 apt install -y unattended-upgrades apt-listchanges
@@ -192,6 +199,7 @@ Configuration lives in `/etc/apt/apt.conf.d/50unattended-upgrades` and `/etc/apt
 Note: Third-party repositories added later in this guide (Webmin, CrowdSec, Docker, Tailscale, ntfy) are not covered by the default origins. Either add their origins to `Unattended-Upgrade::Origins-Pattern` or patch them manually; Webmin's own package updates are also visible in the Webmin "Software Package Updates" module.
 
 ### Time Synchronisation
+---
 
 Debian cloud images use `systemd-timesyncd`. Accurate time is mandatory because both SSH TOTP and Webmin TOTP codes are time-based.
 
@@ -203,16 +211,19 @@ timedatectl set-ntp true
 UFW must allow outbound UDP 123 (covered in [Outbound Allow Rules](#outbound-allow-rules)).
 
 ## SSH Hardening with PAM MFA
+---
 
 The target state is: public key authentication followed by a TOTP code, on a non-standard port. Keep an existing root or sudo session open throughout this section.
 
 ### Install the TOTP PAM Module
+---
 
 ```bash
 apt install -y libpam-google-authenticator
 ```
 
 ### Enrol the Admin Account
+---
 
 Run as `admin-user` (not root):
 
@@ -231,6 +242,7 @@ google-authenticator -t -d -f -r 3 -R 30 -w 3
 Scan the QR code into an authenticator app and store the emergency scratch codes offline.
 
 ### Configure PAM for sshd
+---
 
 Edit `/etc/pam.d/sshd`. Add at the end:
 
@@ -245,6 +257,7 @@ To enforce key + TOTP only (no password prompt), comment out the common-auth inc
 ```
 
 ### Configure sshd
+---
 
 Use a drop-in so package updates do not overwrite your settings. Create `/etc/ssh/sshd_config.d/10-hardening.conf`:
 
@@ -277,6 +290,7 @@ ssh -p <SSH_PORT> admin-user@203.0.113.10
 You should be prompted for the verification code after the key is accepted.
 
 ## Tailscale
+---
 
 Install with the official script and join the tailnet:
 
@@ -298,6 +312,7 @@ Recommended in the Tailscale admin console for a server:
 - Use tailnet ACLs or grants to restrict which users and devices can reach `100.64.0.10` on ports 10000, 3001, 19999 and `<NTFY_PORT>`.
 
 ## UFW Default-Deny Firewall
+---
 
 Debian 13 does not install UFW by default:
 
@@ -308,6 +323,7 @@ apt install -y ufw
 Do not enable UFW until the SSH rule is in place.
 
 ### Set Default Policies
+---
 
 ```bash
 ufw default deny incoming
@@ -317,6 +333,7 @@ ufw logging low
 ```
 
 ### Outbound Allow Rules
+---
 
 With outbound denied, every service that initiates connections needs an explicit rule.
 
@@ -346,6 +363,7 @@ ufw allow out 25/tcp comment 'M365 connector relay'
 Replies to inbound connections (for example SSH sessions, WireGuard handshakes) are permitted by UFW's connection tracking and do not need outbound rules.
 
 ### Inbound Allow Rules
+---
 
 ```bash
 # SSH - public, MFA enforced by PAM (add this FIRST)
@@ -385,6 +403,7 @@ IPsec note: strongSwan uses policy-based routing, so decrypted traffic from IKEv
 Optional tightening: if all admins have Tailscale or WireGuard, replace the public SSH rule with `ufw allow in on tailscale0 to any port <SSH_PORT> proto tcp` and `ufw allow in on wg0 to any port <SSH_PORT> proto tcp`. Per-IP SSH rules are redundant while the public rule exists.
 
 ### Enable and Review
+---
 
 ```bash
 ufw enable
@@ -393,6 +412,7 @@ ufw status verbose
 ```
 
 ### Rule Summary Table
+---
 
 | Direction | Port / Proto | Source / Interface | Purpose |
 |-----------|--------------|--------------------|---------|
@@ -412,8 +432,10 @@ ufw status verbose
 | Out | 587 or 25/tcp | Anywhere | Microsoft 365 relay |
 
 ## Webmin
+---
 
 ### Install Webmin from the Official Repository
+---
 
 The Webmin project provides a repository setup script for Debian and Ubuntu:
 
@@ -434,6 +456,7 @@ ls /etc/apt/sources.list.d/ | grep -i webmin
 At this point Webmin listens on port 10000 on all addresses. Do not open 10000 publicly; complete the next step over SSH or Tailscale.
 
 ### Bind Webmin to the Tailscale Address
+---
 
 GUI path (reach Webmin temporarily with an SSH tunnel: `ssh -p <SSH_PORT> -L 10000:127.0.0.1:10000 admin-user@203.0.113.10`, then browse to `https://localhost:10000`):
 
@@ -460,6 +483,7 @@ ss -tlnp | grep 10000
 The `ss` output should show only `100.64.0.10:10000`.
 
 ### SSL Enforcement and HSTS
+---
 
 ```
 Webmin > Webmin Configuration > SSL Encryption
@@ -480,6 +504,7 @@ ssl_hsts=1
 ```
 
 ### Two-Factor Authentication for Webmin
+---
 
 Webmin's TOTP provider requires the Perl `Authen::OATH` module:
 
@@ -509,6 +534,7 @@ Webmin > Webmin Users > Create a new Webmin user  (or Clone the existing one)
 ```
 
 ### Failed Login Blocking
+---
 
 ```
 Webmin > Webmin Configuration > Authentication
@@ -526,6 +552,7 @@ Webmin > Webmin Configuration > IP Access Control
 ```
 
 ### Reference miniserv Configuration
+---
 
 Non-secret keys from a working build (Webmin 2.680, authentic-theme):
 
@@ -554,6 +581,7 @@ referers_none=1
 ```
 
 ## fail2ban
+---
 
 Debian 12 and later do not install rsyslog by default, so `/var/log/auth.log` may not exist and the sshd jail must read the systemd journal.
 
@@ -586,10 +614,12 @@ fail2ban-client status sshd
 `ignoreip` prevents admins on Tailscale or the VPNs from banning themselves while testing.
 
 ## CrowdSec and Firewall Bouncer
+---
 
 fail2ban and CrowdSec can run side by side. fail2ban reacts to local log patterns; CrowdSec adds behaviour scenarios and the community blocklist.
 
 ### Install the CrowdSec Engine
+---
 
 ```bash
 apt install -y debian-archive-keyring curl gnupg apt-transport-https
@@ -607,6 +637,7 @@ apt install -y crowdsec
 The CrowdSec local API listens on `127.0.0.1:8080` by default. Do not bind any other service to `127.0.0.1:8080`.
 
 ### Install the Firewall Bouncer
+---
 
 ```bash
 apt install -y crowdsec-firewall-bouncer-nftables
@@ -620,6 +651,7 @@ cscli bouncers list
 ```
 
 ### Add Collections and Verify
+---
 
 ```bash
 cscli collections list
@@ -656,8 +688,10 @@ systemctl reload crowdsec
 ```
 
 ## WireGuard
+---
 
 ### Server Keys and Interface
+---
 
 ```bash
 apt install -y wireguard
@@ -687,6 +721,7 @@ wg show
 This design only lets clients reach services on the VPS itself. IP forwarding and NAT are not required and the UFW routed policy stays at deny. If clients must route beyond the VPS, enable `net.ipv4.ip_forward=1` and add `ufw route` rules explicitly.
 
 ### Client Peer Configuration
+---
 
 ```ini
 [Interface]
@@ -703,6 +738,7 @@ PersistentKeepalive = 25
 `AllowedIPs = 10.8.0.1/32` is a split tunnel: only traffic for the VPS goes through WireGuard.
 
 ## strongSwan IPsec IKEv2
+---
 
 From strongSwan 6.0 in Debian, the `strongswan` metapackage uses `swanctl` (VICI) rather than the legacy `ipsec.conf` starter, and configuration lives in `/etc/swanctl/conf.d/`.
 
@@ -767,8 +803,10 @@ swanctl --list-sas
 Generate a strong PSK with `openssl rand -base64 48`.
 
 ## nginx Reverse Proxy and certbot
+---
 
 ### Install nginx and certbot
+---
 
 ```bash
 apt install -y nginx certbot python3-certbot-nginx
@@ -777,6 +815,7 @@ apt install -y nginx certbot python3-certbot-nginx
 Debian 13 ships certbot 4.x. The package installs a systemd timer for renewal.
 
 ### Default Server and Site Configuration
+---
 
 Drop requests that do not match a configured hostname. Replace `/etc/nginx/sites-available/default` with:
 
@@ -830,6 +869,7 @@ systemctl disable --now apache2 2>/dev/null
 ```
 
 ### Issue Certificates
+---
 
 ```bash
 certbot --nginx -d www.example.com
@@ -855,6 +895,7 @@ chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-postfix.sh
 ```
 
 ## Postfix Relay to Microsoft 365
+---
 
 Postfix listens on loopback only and forwards all mail (Webmin alerts, unattended-upgrades reports, fail2ban notices) to Exchange Online.
 
@@ -865,6 +906,7 @@ apt install -y postfix libsasl2-modules mailutils
 Choose "Satellite system" or "Internet with smarthost" in the debconf prompt, then edit `/etc/postfix/main.cf` as below.
 
 ### Choose a Relay Method
+---
 
 | Method | Port | Authentication | Delivers externally | Notes |
 |--------|------|----------------|---------------------|-------|
@@ -875,6 +917,7 @@ Choose "Satellite system" or "Internet with smarthost" in the debconf prompt, th
 Important timeline: Microsoft has announced that Basic authentication for SMTP AUTH client submission is disabled by default at the end of December 2026 (tenant admins can re-enable it), with a final removal date to be announced in the second half of 2027. Postfix's standard SASL setup uses Basic authentication, so Option A should be treated as temporary. Option B is the more durable choice.
 
 ### Option A SMTP AUTH Client Submission
+---
 
 `/etc/postfix/main.cf` (relevant lines):
 
@@ -915,6 +958,7 @@ systemctl restart postfix
 SMTP AUTH must be enabled for the mailbox in Exchange Online (Microsoft 365 admin center > Users > Mail > Manage email apps > Authenticated SMTP).
 
 ### Option B Connector-Based SMTP Relay
+---
 
 1. In the Exchange admin center create an inbound connector from "Your organization's email server" to Office 365, authenticated either by certificate subject (`smtp-out.example.com`, which must be an accepted domain or subdomain of one) or by the VPS static public IP `203.0.113.10`.
 2. Add the VPS to SPF, for example `v=spf1 ip4:203.0.113.10 include:spf.protection.outlook.com -all`.
@@ -936,6 +980,7 @@ smtp_generic_maps = regexp:/etc/postfix/generic
 The MX endpoint value comes from your domain's MX record in Microsoft 365. Many VPS providers block outbound TCP 25 by default; confirm with your provider before choosing this method.
 
 ### Test Mail Flow
+---
 
 ```bash
 echo "Relay test from vps01" | mail -s "Postfix relay test" someone@example.com
@@ -946,8 +991,10 @@ postqueue -p
 Set the Webmin notification address under `Webmin > Webmin Configuration > Sending Email` to use the local Postfix (`localhost`, port 25).
 
 ## Docker and Uptime Kuma
+---
 
 ### Install Docker Engine
+---
 
 Docker's documentation lists Debian 13 (trixie) as supported.
 
@@ -971,12 +1018,14 @@ apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker
 ```
 
 ### Docker and UFW Interaction
+---
 
 Docker's documentation states that ufw and Docker are incompatible for published ports: traffic to a published container port is handled in the `nat` table before UFW's INPUT rules are evaluated, so UFW rules do not protect it.
 
 Mitigation used in this build: never publish container ports on `0.0.0.0`. Publish only on the Tailscale address or loopback, so the port is not bound on the public interface at all.
 
 ### Deploy Uptime Kuma
+---
 
 `/opt/uptime-kuma/compose.yaml`:
 
@@ -1015,8 +1064,10 @@ The fixed `172.30.0.0/16` subnet makes the UFW rule that lets Uptime Kuma run a 
 To reach Uptime Kuma from WireGuard clients as well, add a second mapping `"10.8.0.1:3001:3001"` (the wg0 interface must be up before Docker starts; see [Webmin Not Listening After Reboot](#webmin-not-listening-after-reboot) for the same ordering issue).
 
 ## Monitoring and Notifications
+---
 
 ### Netdata
+---
 
 ```bash
 wget -O /tmp/netdata-kickstart.sh https://get.netdata.cloud/kickstart.sh && sh /tmp/netdata-kickstart.sh
@@ -1035,6 +1086,7 @@ ss -tlnp | grep 19999
 ```
 
 ### Glances and vnStat
+---
 
 ```bash
 apt install -y glances vnstat
@@ -1050,6 +1102,7 @@ vnstat -i eth0 -d  # daily
 If Glances runs as a service, keep it bound to `127.0.0.1` and reach it over an SSH tunnel.
 
 ### ntfy
+---
 
 ```bash
 mkdir -p /etc/apt/keyrings
@@ -1078,6 +1131,7 @@ curl -u admin-user:<PASSWORD> -d "ntfy test from vps01" http://100.64.0.10:<NTFY
 Uptime Kuma has a native ntfy notification type; point it at `http://100.64.0.10:<NTFY_PORT>` with topic `alerts`.
 
 ## ClamAV
+---
 
 ```bash
 apt install -y clamav clamav-daemon clamav-freshclam
@@ -1093,6 +1147,7 @@ clamdscan --fdpass --multiscan /srv/data
 freshclam downloads signatures over HTTPS (covered by outbound 443). The daemon holds the signature database in memory; size the VPS accordingly.
 
 ## Samba Restricted to VPN
+---
 
 ```bash
 apt install -y samba
@@ -1127,6 +1182,7 @@ ss -tlnp | grep -E ':139|:445'
 `ss` should show `10.8.0.1:139` and `10.8.0.1:445` in addition to loopback. Access from a WireGuard client at `\\10.8.0.1\backup`.
 
 ## Verification and Audit Script
+---
 
 Run after the build, and periodically, to confirm the state. The final `sed` masks IPv4 addresses so output can be shared safely.
 
@@ -1160,8 +1216,10 @@ Expected results:
 | CrowdSec | Firewall bouncer listed and valid |
 
 ## Troubleshooting
+---
 
 ### Locked Out of SSH
+---
 
 - Use the provider's serial or VNC console.
 - Check `sshd -t` for syntax errors and `journalctl -u ssh -n 50`.
@@ -1170,6 +1228,7 @@ Expected results:
 - Confirm the UFW rule exists for `<SSH_PORT>`: `ufw status | grep <SSH_PORT>`.
 
 ### Webmin Not Listening After Reboot
+---
 
 Inferred cause: Webmin (or Docker or Samba) starts before `tailscaled` has assigned `100.64.0.10`, so binding to that address fails. Two fixes:
 
@@ -1193,10 +1252,12 @@ sysctl --system
 ```
 
 ### Webmin 2FA Will Not Save
+---
 
 Error "The Perl module Authen::OATH needed for two-factor authentication is not installed": install `libauthen-oath-perl` and retry.
 
 ### fail2ban Not Counting Failures
+---
 
 ```bash
 fail2ban-client status sshd
@@ -1207,6 +1268,7 @@ journalctl -u ssh --since "10 min ago"
 If `Total failed` stays at 0 after a deliberate failed login, confirm `backend = systemd` is set and that the jail's `port` matches `<SSH_PORT>`.
 
 ### Tailscale Only Uses DERP Relays
+---
 
 `tailscale status` shows `relay "xxx"` instead of `direct`. With outbound default deny, UDP 41641 and 3478 must be allowed out (see [Outbound Allow Rules](#outbound-allow-rules)). Check with:
 
@@ -1216,10 +1278,12 @@ tailscale ping 100.64.0.11
 ```
 
 ### Docker Port Reachable Despite UFW
+---
 
 Expected behaviour per Docker documentation. Re-publish the container on a private address (`100.64.0.10:3001:3001` or `127.0.0.1:3001:3001`) rather than relying on UFW.
 
 ### Samba Only Listening on Loopback
+---
 
 With `bind interfaces only = yes`, `smbd` binds to interfaces present when it starts. If it started before `wg0`, only loopback is bound (this is the most likely cause when `ss` shows `127.0.0.1:445` but not `10.8.0.1:445`). Fix the order:
 
@@ -1234,6 +1298,7 @@ Wants=wg-quick@wg0.service
 ```
 
 ### Postfix Authentication Failures
+---
 
 | Error | Likely cause |
 |-------|--------------|
@@ -1243,6 +1308,7 @@ Wants=wg-quick@wg0.service
 | Connection timeout to port 587 or 25 | UFW outbound rule missing, or provider blocks port 25 |
 
 ### Outbound Connections Failing
+---
 
 With `deny outgoing`, any new tool that phones home will fail silently. Identify blocked traffic:
 
@@ -1253,6 +1319,7 @@ journalctl -k | grep 'UFW BLOCK' | grep 'OUT=' | tail -20
 Add a scoped `ufw allow out` rule for the destination port, with a comment.
 
 ## References
+---
 
 - Webmin - Download and repository setup: https://webmin.com/download/
 - Webmin - Webmin Configuration module (ports, SSL, 2FA, IP access, authentication): https://webmin.com/docs/modules/webmin-configuration/
