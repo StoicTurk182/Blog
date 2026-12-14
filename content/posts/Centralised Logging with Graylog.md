@@ -32,7 +32,7 @@ The homelab now has centralised logging. A single Graylog 7.2 node in Docker col
 | pfSense | Firewall log source (syslog) |
 | Graylog Sidecar + Winlogbeat | Windows log shipping |
 
-The full build guide, including the compose file, parsing pipeline, Sidecar setup, dashboard queries and troubleshooting, is on the project page: [Graylog Log Management](/projects/graylog-log-management/)
+The full build guide, including the compose file, parsing pipeline, Sidecar setup, dashboard queries and troubleshooting, is on the project page, use the above link.
 
 ## References
 ---
