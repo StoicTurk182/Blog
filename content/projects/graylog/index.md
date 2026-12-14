@@ -9,42 +9,9 @@ status: "Active"
 weight: 10
 thumbnail: "/images/posts/Graylogs_Project.png"
 tags: ["Graylog", "OpenSearch", "MongoDB", "Docker", "pfSense", "Windows Server", "Sidecar", "Logging"]
+toc: true
 ---
 
-
-# Graylog Log Management
-
-**Table of Contents**
-
-1. [Overview](#overview)
-2. [Architecture](#architecture)
-3. [Prerequisites and Placeholders](#prerequisites-and-placeholders)
-4. [Deploy the Graylog Stack](#deploy-the-graylog-stack)
-	1. [Step 1: Prepare the Host](#step-1-prepare-the-host)
-	2. [Step 2: Create the Secrets File](#step-2-create-the-secrets-file)
-	3. [Step 3: Create the Compose File](#step-3-create-the-compose-file)
-	4. [Step 4: Start and Complete Preflight](#step-4-start-and-complete-preflight)
-	5. [Step 5: Create an API Token](#step-5-create-an-api-token)
-5. [Host Firewall and Docker](#host-firewall-and-docker)
-6. [pfSense Firewall Logs](#pfsense-firewall-logs)
-	1. [Step 1: Syslog UDP Input](#step-1-syslog-udp-input)
-	2. [Step 2: Enable pfSense Remote Logging](#step-2-enable-pfsense-remote-logging)
-	3. [Step 3: Index Set and Stream](#step-3-index-set-and-stream)
-	4. [Step 4: Parsing Pipeline](#step-4-parsing-pipeline)
-	5. [Step 5: Friendly Interface Names](#step-5-friendly-interface-names)
-7. [Windows Event Logs with Sidecar](#windows-event-logs-with-sidecar)
-	1. [Step 1: Beats Input](#step-1-beats-input)
-	2. [Step 2: Network Access](#step-2-network-access)
-	3. [Step 3: Install Sidecar](#step-3-install-sidecar)
-	4. [Step 4: Winlogbeat Configuration](#step-4-winlogbeat-configuration)
-	5. [Step 5: Assign the Configuration](#step-5-assign-the-configuration)
-8. [Dashboard](#dashboard)
-9. [Alerts](#alerts)
-10. [Retention and Storage Sizing](#retention-and-storage-sizing)
-11. [Optional: Internal DNS for the Graylog Host](#optional-internal-dns-for-the-graylog-host)
-12. [Troubleshooting](#troubleshooting)
-13. [Verification Checklist](#verification-checklist)
-14. [References](#references)
 
 Build guide for a single-node Graylog 7.2 deployment in Docker that ingests and parses pfSense firewall logs and Windows Server event logs, with a combined security dashboard, alerts and sized retention.
 
