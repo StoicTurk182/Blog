@@ -879,6 +879,103 @@ self-audit -u "<handle>,<email-prefix>,zq8x7k2m1p" \
 | Account is not yours | No action; it is another person using the same name |
 | `[x]` in holehe | Check the site manually with that email address |
 
+
+## Viewing Results in the Browser
+---
+
+A self-audit run produces a separate log or report per tool and per username, which is slow to review one file at a time. The `results-index.sh` helper builds a single `index.html` page inside the run folder and opens it in the default Windows browser. Run it in WSL as your normal user.
+
+The page contains three sections:
+
+| Section | Content |
+|---------|---------|
+| holehe | `[+]` (email registered) and `[x]` (rate-limited, check manually) lines per email address |
+| Maigret reports | Links to each username's HTML report in the `maigret/` subfolder |
+| Sherlock hits | Every `[+]` hit grouped under its `[*] Checking username` heading, with clickable profile URLs |
+
+### Create the Script
+---
+
+Paste the whole block, from `cat` through the closing `SCRIPT_EOF` line, into the WSL terminal:
+
+```bash
+cat > ~/osint-tools/results-index.sh <<'SCRIPT_EOF'
+#!/usr/bin/env bash
+# results-index.sh - builds index.html for a self-audit run and opens it in the Windows browser.
+# Usage: results-index.sh [run-folder]   (default: latest run)
+RUN="${1:-$(ls -d "$HOME"/self-audit/*/ | tail -1)}"; RUN="${RUN%/}"
+OUT="$RUN/index.html"
+esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+links() { esc | sed -E 's#(https?://[^ ]+)#<a href="\1" target="_blank">\1</a>#g'; }
+{
+echo "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Self-audit $(basename "$RUN")</title>"
+echo "<style>body{font-family:sans-serif;max-width:1100px;margin:2em auto}pre{background:#f4f4f4;padding:1em;overflow-x:auto}h2{border-bottom:1px solid #ccc}</style></head><body>"
+echo "<h1>Self-audit results: $(basename "$RUN")</h1>"
+echo "<h2>holehe: email registered ([+]) and rate-limited ([x])</h2>"
+for f in "$RUN"/holehe/*.log; do [ -e "$f" ] || continue
+  echo "<h3>$(basename "$f" .log | esc)</h3><pre>"; grep -E '^\[(\+|x)\]' "$f" | links; echo "</pre>"; done
+echo "<h2>Maigret reports</h2><ul>"
+for f in "$RUN"/maigret/*.html; do [ -e "$f" ] || continue
+  n=$(basename "$f"); echo "<li><a href=\"maigret/$n\" target=\"_blank\">$(echo "$n" | esc)</a></li>"; done
+echo "</ul>"
+echo "<h2>Sherlock hits</h2><pre>"
+grep -E '^\[(\+|\*)\]' "$RUN"/sherlock/console.log 2>/dev/null | links
+echo "</pre></body></html>"
+} > "$OUT"
+echo "Wrote $OUT"
+explorer.exe "$(wslpath -w "$OUT")" || true
+SCRIPT_EOF
+chmod +x ~/osint-tools/results-index.sh
+```
+
+If you download the script from Windows instead, strip the Windows line endings while copying it in:
+
+```bash
+tr -d '\r' < /mnt/c/Users/<WindowsUser>/Downloads/results-index.sh > ~/osint-tools/results-index.sh
+chmod +x ~/osint-tools/results-index.sh
+```
+
+### Run It
+---
+
+```bash
+# Latest run
+~/osint-tools/results-index.sh
+
+# A specific run
+~/osint-tools/results-index.sh ~/self-audit/<run-folder>
+```
+
+The page is written to `~/self-audit/<run-folder>/index.html`. Because it sits inside the run folder, the relative links to the Maigret reports keep working. To reopen it later without rebuilding:
+
+```bash
+explorer.exe "$(wslpath -w ~/self-audit/<run-folder>/index.html)"
+```
+
+### How It Works
+---
+
+| Step | Command used | Purpose |
+|------|--------------|---------|
+| Select run | `ls -d ~/self-audit/*/ \| tail -1` | Picks the most recent timestamped folder when no argument is given |
+| Filter holehe | `grep -E '^\[(\+\|x)\]'` | Keeps registered and rate-limited lines, drops `[-]` |
+| Escape text | `sed` replacing `&`, `<`, `>` | Prevents log content being interpreted as HTML |
+| Link URLs | `sed -E 's#(https?://[^ ]+)#<a ...>#g'` | Makes profile URLs clickable |
+| Open | `explorer.exe "$(wslpath -w ...)"` | Converts the Linux path to a Windows path and opens it with the default browser |
+
+### Notes
+---
+
+- The Sherlock section includes false positives. Sites that report a hit for a random control username should be disregarded for every username in that run.
+- The Maigret reports for common name variants can be several MB and slow to open; most of their entries belong to other people.
+- `index.html` is overwritten each time the script runs for that folder.
+
+### Sources
+---
+
+- Microsoft Learn - Working across Windows and Linux file systems (`wslpath`, running `explorer.exe` from WSL): https://learn.microsoft.com/windows/wsl/filesystems
+- Maigret - GitHub (HTML reports): https://github.com/soxoj/maigret
+
 ### Sources
 ---
 
