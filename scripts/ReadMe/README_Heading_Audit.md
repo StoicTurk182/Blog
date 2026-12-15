@@ -14,6 +14,7 @@ Maintenance scripts for the Hugo blog at blog.ajolnet.com. Run them from the rep
 3. [References](#references)
 
 ## heading_audit.py
+---
 
 Read-only audit of the heading structure in every Markdown file under `content\`. It parses each file with a CommonMark parser, so code fences, setext headings and HTML blocks are read the way Hugo's Goldmark renderer reads them, then checks the heading outline against the site rules.
 
@@ -22,6 +23,7 @@ It was written to find the causes of table of contents problems: sections nested
 The only file it writes is the JSON report, and only when `--json` is given.
 
 ### Requirements
+---
 
 - Python 3.11 or later (uses `tomllib`)
 - PyYAML and markdown-it-py
@@ -33,6 +35,7 @@ python -m pip install PyYAML markdown-it-py
 If you use a virtual environment, call that environment's `python.exe` for both the install and the run.
 
 ### Usage
+---
 
 ```powershell
 python .\scripts\heading_audit.py .\content
@@ -51,6 +54,7 @@ Add-Content .\.gitignore 'heading-audit.json'
 ```
 
 ### Reading the Output
+---
 
 The console shows totals by severity, then a count per rule. Example from a single test file:
 
@@ -78,6 +82,7 @@ To list the errors and warnings with file and line from the JSON:
 ```
 
 ### Rules Checked
+---
 
 | Rule | Severity | What it catches |
 |------|----------|-----------------|
@@ -108,6 +113,7 @@ Notes:
 - `#` comment lines inside fenced code blocks are not counted as headings.
 
 ### Workflow
+---
 
 1. Run the audit with `--json`.
 2. Fix the errors first, then the warnings, using the file and line numbers from the JSON.
@@ -116,6 +122,7 @@ Notes:
 5. Commit and deploy.
 
 ## Related: add_heading_underlines.py
+---
 
 Adds the `---` rule under H2+ headings, which is the convention the `no-underline` rule checks. It writes to files, so preview first:
 
@@ -127,6 +134,7 @@ python .\add_heading_underlines.py .\content
 It skips fenced code blocks and the `themes`, `node_modules`, `public`, `resources`, `.git` and `.obsidian` folders, but not shortcode blocks. Check the diff on any post that uses `{{< codemirror >}}` before committing.
 
 ## References
+---
 
 - markdown-it-py: https://markdown-it-py.readthedocs.io/
 - PyYAML: https://pypi.org/project/PyYAML/
