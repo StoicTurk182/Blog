@@ -2,7 +2,7 @@
 title: "Self-Audit Your Digital Footprint with Sherlock, Maigret and holehe on WSL"
 date: 2026-12-15
 draft: false
-description: "Install and run Sherlock, Maigret and holehe under WSL 2 with a bootstrap script and wrapper to map where your own usernames and email addresses are registered online, with pre-flight checks, input guidance and WSL troubleshooting."
+description: "Install and run Sherlock, Maigret and holehe under WSL 2 with a bootstrap script and wrapper to map where your own usernames and email addresses are registered online, with pre-flight checks, input guidance, a one-page browser view of the results and WSL troubleshooting."
 categories: ["Security"]
 tags: ["OSINT", "WSL", "Linux", "Bash", "Privacy", "Sherlock", "Maigret", "holehe", "pipx"]
 readingTime: true
@@ -46,11 +46,13 @@ File locations used in this guide:
 /home/<linux-user>/
 ├── osint-tools/
 │   ├── setup-self-audit.sh      # bootstrap installer
-│   └── self-audit.sh            # wrapper (source copy you edit)
+│   ├── self-audit.sh            # wrapper (source copy you edit)
+│   └── results-index.sh         # builds a browser view of a run
 ├── .local/bin/
 │   └── self-audit               # installed copy, on PATH
 └── self-audit/                  # results, chmod 700
     └── 2026-12-15_124530/
+        ├── index.html           # written by results-index.sh
         ├── sherlock/
         ├── maigret/
         └── holehe/
@@ -171,14 +173,14 @@ Linux permissions such as `chmod 700` do not apply reliably on `/mnt/c`, and fil
 ## Step 3: Create the Scripts
 ---
 
-Both scripts are contained in this guide as heredoc blocks. Each block writes its file with Linux (LF) line endings.
+The scripts are contained in this guide as heredoc blocks: `setup-self-audit.sh` and `self-audit.sh` below, and `results-index.sh` in [Step 10](#step-10-view-results-in-the-browser). Each block writes its file with Linux (LF) line endings.
 
 Do not create these files in a Windows editor and copy them across without converting line endings. A Windows (CRLF) file fails with `/usr/bin/env: 'bash\r': No such file or directory`. In Notepad++ the fix is **Edit > EOL Conversion > Unix (LF)** before saving.
 
-### Option A: Extract from This Guide (Recommended)
+### Option A: Extract from a Saved Markdown Copy
 ---
 
-If this guide is saved as a `.md` file on the Windows side, WSL can pull both script blocks out of it directly. This avoids pasting around 250 lines into the terminal.
+This option needs the guide's Markdown source saved as a `.md` file on the Windows side; a page saved from the browser will not work. If you are reading this online, use [Option B](#option-b-paste-the-blocks-manually). With a `.md` copy, WSL can pull all three script blocks out of it directly, which avoids pasting around 280 lines into the terminal.
 
 Find where the guide is saved:
 
@@ -201,15 +203,15 @@ ls -l ~/osint-tools
 |-------|---------|
 | `tr -d '\r'` | Strips Windows CR characters, so a guide edited or synced on Windows still works |
 | `awk '/^cat > .../,/^SCRIPT_EOF$/'` | Prints only the lines from each `cat > ~/osint-tools/...` line to its closing `SCRIPT_EOF` |
-| `bash` | Runs those two `cat` commands, which write the two script files |
+| `bash` | Runs those three `cat` commands, which write the three script files |
 
-Expected result: `setup-self-audit.sh` (about 3.5 KB) and `self-audit.sh` (about 4.6 KB). If `ls` shows `total 0`, check the guide still contains the markers:
+Expected result: `setup-self-audit.sh` (about 3.5 KB), `self-audit.sh` (about 4.6 KB) and `results-index.sh` (about 1.6 KB). If `ls` shows `total 0`, check the guide still contains the markers:
 
 ```bash
 grep -n "SCRIPT_EOF" "$GUIDE"
 ```
 
-There should be four lines starting `cat >` or `SCRIPT_EOF` at the start of a line. If an editor has reformatted the code blocks, re-download the guide.
+There should be six lines starting `cat >` or `SCRIPT_EOF` at the start of a line. If an editor has reformatted the code blocks, re-download the guide.
 
 ### Option B: Paste the Blocks Manually
 ---
@@ -479,10 +481,10 @@ fi
 SCRIPT_EOF
 ```
 
-Make both executable:
+Make the scripts executable:
 
 ```bash
-chmod +x ~/osint-tools/setup-self-audit.sh ~/osint-tools/self-audit.sh
+chmod +x ~/osint-tools/*.sh
 ```
 
 ## Step 4: Run the Setup Script
@@ -632,7 +634,7 @@ The script prints an approximate count of `[+]` lines per log at the end. A `[+]
 Open the results folder in Windows Explorer from WSL:
 
 ```bash
-explorer.exe ~/self-audit
+explorer.exe "$(wslpath -w ~/self-audit)"
 ```
 
 Open a specific Maigret HTML report in the default Windows browser:
@@ -648,6 +650,187 @@ From Windows, browse to the folder via:
 ```
 
 The `\\wsl.localhost` path only resolves while the distribution is running.
+
+## Step 9: Analyse the Results
+---
+
+How to read and act on the output of a run, using the placeholders from the top of this guide.
+
+### Reading the Output
+---
+
+Sherlock and Maigret print found sites only. holehe prints every site it checked, each with a status marker:
+
+| Marker | Tool | Meaning |
+|--------|------|---------|
+| `[+]` | All three | Account found (Sherlock, Maigret) or email registered (holehe) |
+| `[-]` | holehe | Email not registered on this site |
+| `[x]` | holehe | Rate-limited or blocked; result unknown, check manually |
+
+To have holehe print only `[+]` sites, add `--only-used` to its line in the script. This also hides `[x]` results, so filtering the full log (below) is usually the better option.
+
+### False Positives and the Control Username
+---
+
+Some sites return a valid-looking page for any username, so Sherlock and Maigret report a hit regardless of whether the account exists. A hit on a profile-less URL (for example a bare `https://discord.com`) is also not evidence of an account. This is inferred from observed results, not documented tool behaviour.
+
+To identify these sites, include a random control username that nobody will have registered, such as `zq8x7k2m1p`, in `-u`. Any site that reports a hit for the control username is a false positive for every username in that run.
+
+Expect large hit counts for common name variants (`firstnamelastname`, `flastname`). Most of those accounts belong to other people. Distinctive handles and email results are the reliable signals.
+
+### Analysing a Run
+---
+
+Work through these in order. Each block can be pasted on its own.
+
+**1. Point a variable at the latest run**
+
+```bash
+RUN=$(ls -d ~/self-audit/*/ | tail -1)
+echo "$RUN"
+ls -R "$RUN" | head -40
+```
+
+**2. holehe: sites registered to your email addresses (highest value)**
+
+```bash
+grep -H '^\[+\]' "$RUN"/holehe/*.log | grep -v 'Email used'   # skip the legend line
+grep -H '^\[x\]' "$RUN"/holehe/*.log    # rate-limited: check by hand
+```
+
+**3. Sherlock: hits for one username, with false-positive sites removed**
+
+Populate `NOISE` with the sites that hit for the control username.
+
+```bash
+NOISE='SiteA|SiteB|SiteC'
+grep -E '^\[\+\]' "$RUN"/sherlock/console.log \
+  | grep '<handle>' | grep -Ev "$NOISE"
+```
+
+**4. Maigret: console summary and HTML report**
+
+```bash
+tail -20 "$RUN"/maigret/<handle>_console.log
+ls "$RUN"/maigret/*.html
+explorer.exe "$(wslpath -w "$(ls "$RUN"/maigret/*<handle>*.html | head -1)")"
+```
+
+The HTML report lists each site found plus any public profile details Maigret extracted (name, bio, location, linked accounts).
+
+**5. Hit counts for every log**
+
+```bash
+for f in "$RUN"/*/*.log; do printf '%-60s %s\n' "${f#$RUN}" "$(grep '^\[+\]' "$f" | grep -vc 'Email used')"; done
+```
+
+**6. Full re-run of distinctive inputs with a control username**
+
+```bash
+self-audit -u "<handle>,<email-prefix>,zq8x7k2m1p" \
+  -e "you@example.com,old@example.com" -A
+```
+
+### Acting on the Results
+---
+
+| Result | Action |
+|--------|--------|
+| Account is yours and in use | Review its public profile fields; remove address, phone, employer or photos you do not want public; enable MFA |
+| Account is yours but unused | Delete or close it through the site's account settings |
+| Account is not yours | No action; it is another person using the same name |
+| `[x]` in holehe | Check the site manually with that email address |
+
+## Step 10: View Results in the Browser
+---
+
+A self-audit run produces a separate log or report per tool and per username, which is slow to review one file at a time. The `results-index.sh` helper builds a single `index.html` page inside the run folder and opens it in the default Windows browser. Run it in WSL as your normal user.
+
+The page contains three sections:
+
+| Section | Content |
+|---------|---------|
+| holehe | `[+]` (email registered) and `[x]` (rate-limited, check manually) lines per email address |
+| Maigret reports | Links to each username's HTML report in the `maigret/` subfolder |
+| Sherlock hits | Every `[+]` hit grouped under its `[*] Checking username` heading, with clickable profile URLs |
+
+### Create the Script
+---
+
+If you used Option A in Step 3, the script already exists; skip to [Run It](#run-it). Otherwise paste the whole block, from `cat` through the closing `SCRIPT_EOF` line, into the WSL terminal:
+
+```bash
+cat > ~/osint-tools/results-index.sh <<'SCRIPT_EOF'
+#!/usr/bin/env bash
+# results-index.sh - builds index.html for a self-audit run and opens it in the Windows browser.
+# Usage: results-index.sh [run-folder]   (default: latest run)
+RUN="${1:-$(ls -d "$HOME"/self-audit/*/ 2>/dev/null | tail -1)}"; RUN="${RUN%/}"
+[ -d "$RUN" ] || { echo "No self-audit run folder found: ${RUN:-~/self-audit is empty}" >&2; exit 1; }
+OUT="$RUN/index.html"
+esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+links() { esc | sed -E 's#(https?://[^ ]+)#<a href="\1" target="_blank">\1</a>#g'; }
+{
+echo "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Self-audit $(basename "$RUN")</title>"
+echo "<style>body{font-family:sans-serif;max-width:1100px;margin:2em auto}pre{background:#f4f4f4;padding:1em;overflow-x:auto}h2{border-bottom:1px solid #ccc}</style></head><body>"
+echo "<h1>Self-audit results: $(basename "$RUN")</h1>"
+echo "<h2>holehe: email registered ([+]) and rate-limited ([x])</h2>"
+for f in "$RUN"/holehe/*.log; do [ -e "$f" ] || continue
+  echo "<h3>$(basename "$f" .log | esc)</h3><pre>"; grep -E '^\[(\+|x)\]' "$f" | grep -v 'Email used' | links; echo "</pre>"; done
+echo "<h2>Maigret reports</h2><ul>"
+for f in "$RUN"/maigret/*.html; do [ -e "$f" ] || continue
+  n=$(basename "$f"); echo "<li><a href=\"maigret/$n\" target=\"_blank\">$(echo "$n" | esc)</a></li>"; done
+echo "</ul>"
+echo "<h2>Sherlock hits</h2><pre>"
+grep -E '^\[(\+|\*)\]' "$RUN"/sherlock/console.log 2>/dev/null | links
+echo "</pre></body></html>"
+} > "$OUT"
+echo "Wrote $OUT"
+explorer.exe "$(wslpath -w "$OUT")" || true
+SCRIPT_EOF
+chmod +x ~/osint-tools/results-index.sh
+```
+
+If you download the script from Windows instead, strip the Windows line endings while copying it in:
+
+```bash
+tr -d '\r' < /mnt/c/Users/<WindowsUser>/Downloads/results-index.sh > ~/osint-tools/results-index.sh
+chmod +x ~/osint-tools/results-index.sh
+```
+
+### Run It
+---
+
+```bash
+# Latest run
+~/osint-tools/results-index.sh
+
+# A specific run
+~/osint-tools/results-index.sh ~/self-audit/<run-folder>
+```
+
+The page is written to `~/self-audit/<run-folder>/index.html`. Because it sits inside the run folder, the relative links to the Maigret reports keep working. To reopen it later without rebuilding:
+
+```bash
+explorer.exe "$(wslpath -w ~/self-audit/<run-folder>/index.html)"
+```
+
+### How It Works
+---
+
+| Step | Command used | Purpose |
+|------|--------------|---------|
+| Select run | `ls -d ~/self-audit/*/ \| tail -1` | Picks the most recent timestamped folder when no argument is given |
+| Filter holehe | `grep -E '^\[(\+\|x)\]'` then `grep -v 'Email used'` | Keeps registered and rate-limited lines, drops `[-]` and holehe's legend line |
+| Escape text | `sed` replacing `&`, `<`, `>` | Prevents log content being interpreted as HTML |
+| Link URLs | `sed -E 's#(https?://[^ ]+)#<a ...>#g'` | Makes profile URLs clickable |
+| Open | `explorer.exe "$(wslpath -w ...)"` | Converts the Linux path to a Windows path and opens it with the default browser |
+
+### Notes
+---
+
+- The Sherlock section includes false positives. Sites that report a hit for a random control username should be disregarded for every username in that run.
+- The Maigret reports for common name variants can be several MB and slow to open; most of their entries belong to other people.
+- `index.html` is overwritten each time the script runs for that folder.
 
 ## Maintenance
 ---
@@ -733,7 +916,7 @@ chmod: cannot access 'setup-self-audit.sh': No such file or directory
 -bash: ./setup-self-audit.sh: No such file or directory
 ```
 
-Step 3 has not been completed, so the files do not exist yet. Check with `ls -l ~/osint-tools`, then use [Option A](#option-a-extract-from-this-guide-recommended) or [Option B](#option-b-paste-the-blocks-manually).
+Step 3 has not been completed, so the files do not exist yet. Check with `ls -l ~/osint-tools`, then use [Option A](#option-a-extract-from-a-saved-markdown-copy) or [Option B](#option-b-paste-the-blocks-manually).
 
 ### Guide File Not Found from WSL
 ---
@@ -768,8 +951,10 @@ The guide was saved somewhere else or under a different name, such as `self-audi
 | `wsl --install` shows help text only | WSL present, no distribution | `wsl --list --online`, then `wsl --install -d <distro>` |
 | `wsl --install` stuck at 0.0% | Store download issue | `wsl --install --web-download -d <distro>` |
 
-## Changes from the Original Script
+## Script Design Notes
 ---
+
+`self-audit.sh` started as a basic wrapper that called each tool once with its default options. These are the changes made to it, and why.
 
 | Change | Reason |
 |--------|--------|
@@ -787,208 +972,11 @@ The guide was saved somewhere else or under a different name, such as `self-audi
 | End-of-run `[+]` count summary | Quick view of where to look first |
 | `-h` exits 0, missing option value reported | Clearer usage errors |
 
-## Analysing Self-Audit Results
----
-
-How to read and act on the output of a self-audit run (Sherlock, Maigret and holehe run through the `self-audit` wrapper). Each run writes to a timestamped folder under `~/self-audit/`, with one subfolder per tool. Run these commands in WSL as your normal user, not root.
-
-Placeholders: `<handle>` is a username you checked, `<email-prefix>` is the part of your email address before the @, and `you@example.com` is one of your email addresses.
-
-### Reading the Output
----
-
-Sherlock and Maigret print found sites only. holehe prints every site it checked, each with a status marker:
-
-| Marker | Tool | Meaning |
-|--------|------|---------|
-| `[+]` | All three | Account found (Sherlock, Maigret) or email registered (holehe) |
-| `[-]` | holehe | Email not registered on this site |
-| `[x]` | holehe | Rate-limited or blocked; result unknown, check manually |
-
-To have holehe print only `[+]` sites, add `--only-used` to its line in the script. This also hides `[x]` results, so filtering the full log (below) is usually the better option.
-
-### False Positives and the Control Username
----
-
-Some sites return a valid-looking page for any username, so Sherlock and Maigret report a hit regardless of whether the account exists. A hit on a profile-less URL (for example a bare `https://discord.com`) is also not evidence of an account. This is inferred from observed results, not documented tool behaviour.
-
-To identify these sites, include a random control username that nobody will have registered, such as `zq8x7k2m1p`, in `-u`. Any site that reports a hit for the control username is a false positive for every username in that run.
-
-Expect large hit counts for common name variants (`firstnamelastname`, `flastname`). Most of those accounts belong to other people. Distinctive handles and email results are the reliable signals.
-
-### Analysing a Run
----
-
-Work through these in order. Each block can be pasted on its own.
-
-**1. Point a variable at the latest run**
-
-```bash
-RUN=$(ls -d ~/self-audit/*/ | tail -1)
-echo "$RUN"
-ls -R "$RUN" | head -40
-```
-
-**2. holehe: sites registered to your email addresses (highest value)**
-
-```bash
-grep -H '^\[+\]' "$RUN"/holehe/*.log
-grep -H '^\[x\]' "$RUN"/holehe/*.log    # rate-limited: check by hand
-```
-
-**3. Sherlock: hits for one username, with false-positive sites removed**
-
-Populate `NOISE` with the sites that hit for the control username.
-
-```bash
-NOISE='SiteA|SiteB|SiteC'
-grep -E '^\[\+\]' "$RUN"/sherlock/console.log \
-  | grep '<handle>' | grep -Ev "$NOISE"
-```
-
-**4. Maigret: console summary and HTML report**
-
-```bash
-tail -20 "$RUN"/maigret/<handle>_console.log
-ls "$RUN"/maigret/*.html
-explorer.exe "$(wslpath -w "$(ls "$RUN"/maigret/*<handle>*.html | head -1)")"
-```
-
-The HTML report lists each site found plus any public profile details Maigret extracted (name, bio, location, linked accounts).
-
-**5. Hit counts for every log**
-
-```bash
-for f in "$RUN"/*/*.log; do printf '%-60s %s\n' "${f#$RUN}" "$(grep -c '^\[+\]' "$f")"; done
-```
-
-**6. Full re-run of distinctive inputs with a control username**
-
-```bash
-self-audit -u "<handle>,<email-prefix>,zq8x7k2m1p" \
-  -e "you@example.com,old@example.com" -A
-```
-
-### Acting on the Results
----
-
-| Result | Action |
-|--------|--------|
-| Account is yours and in use | Review its public profile fields; remove address, phone, employer or photos you do not want public; enable MFA |
-| Account is yours but unused | Delete or close it through the site's account settings |
-| Account is not yours | No action; it is another person using the same name |
-| `[x]` in holehe | Check the site manually with that email address |
-
-
-## Viewing Results in the Browser
----
-
-A self-audit run produces a separate log or report per tool and per username, which is slow to review one file at a time. The `results-index.sh` helper builds a single `index.html` page inside the run folder and opens it in the default Windows browser. Run it in WSL as your normal user.
-
-The page contains three sections:
-
-| Section | Content |
-|---------|---------|
-| holehe | `[+]` (email registered) and `[x]` (rate-limited, check manually) lines per email address |
-| Maigret reports | Links to each username's HTML report in the `maigret/` subfolder |
-| Sherlock hits | Every `[+]` hit grouped under its `[*] Checking username` heading, with clickable profile URLs |
-
-### Create the Script
----
-
-Paste the whole block, from `cat` through the closing `SCRIPT_EOF` line, into the WSL terminal:
-
-```bash
-cat > ~/osint-tools/results-index.sh <<'SCRIPT_EOF'
-#!/usr/bin/env bash
-# results-index.sh - builds index.html for a self-audit run and opens it in the Windows browser.
-# Usage: results-index.sh [run-folder]   (default: latest run)
-RUN="${1:-$(ls -d "$HOME"/self-audit/*/ | tail -1)}"; RUN="${RUN%/}"
-OUT="$RUN/index.html"
-esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
-links() { esc | sed -E 's#(https?://[^ ]+)#<a href="\1" target="_blank">\1</a>#g'; }
-{
-echo "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Self-audit $(basename "$RUN")</title>"
-echo "<style>body{font-family:sans-serif;max-width:1100px;margin:2em auto}pre{background:#f4f4f4;padding:1em;overflow-x:auto}h2{border-bottom:1px solid #ccc}</style></head><body>"
-echo "<h1>Self-audit results: $(basename "$RUN")</h1>"
-echo "<h2>holehe: email registered ([+]) and rate-limited ([x])</h2>"
-for f in "$RUN"/holehe/*.log; do [ -e "$f" ] || continue
-  echo "<h3>$(basename "$f" .log | esc)</h3><pre>"; grep -E '^\[(\+|x)\]' "$f" | links; echo "</pre>"; done
-echo "<h2>Maigret reports</h2><ul>"
-for f in "$RUN"/maigret/*.html; do [ -e "$f" ] || continue
-  n=$(basename "$f"); echo "<li><a href=\"maigret/$n\" target=\"_blank\">$(echo "$n" | esc)</a></li>"; done
-echo "</ul>"
-echo "<h2>Sherlock hits</h2><pre>"
-grep -E '^\[(\+|\*)\]' "$RUN"/sherlock/console.log 2>/dev/null | links
-echo "</pre></body></html>"
-} > "$OUT"
-echo "Wrote $OUT"
-explorer.exe "$(wslpath -w "$OUT")" || true
-SCRIPT_EOF
-chmod +x ~/osint-tools/results-index.sh
-```
-
-If you download the script from Windows instead, strip the Windows line endings while copying it in:
-
-```bash
-tr -d '\r' < /mnt/c/Users/<WindowsUser>/Downloads/results-index.sh > ~/osint-tools/results-index.sh
-chmod +x ~/osint-tools/results-index.sh
-```
-
-### Run It
----
-
-```bash
-# Latest run
-~/osint-tools/results-index.sh
-
-# A specific run
-~/osint-tools/results-index.sh ~/self-audit/<run-folder>
-```
-
-The page is written to `~/self-audit/<run-folder>/index.html`. Because it sits inside the run folder, the relative links to the Maigret reports keep working. To reopen it later without rebuilding:
-
-```bash
-explorer.exe "$(wslpath -w ~/self-audit/<run-folder>/index.html)"
-```
-
-### How It Works
----
-
-| Step | Command used | Purpose |
-|------|--------------|---------|
-| Select run | `ls -d ~/self-audit/*/ \| tail -1` | Picks the most recent timestamped folder when no argument is given |
-| Filter holehe | `grep -E '^\[(\+\|x)\]'` | Keeps registered and rate-limited lines, drops `[-]` |
-| Escape text | `sed` replacing `&`, `<`, `>` | Prevents log content being interpreted as HTML |
-| Link URLs | `sed -E 's#(https?://[^ ]+)#<a ...>#g'` | Makes profile URLs clickable |
-| Open | `explorer.exe "$(wslpath -w ...)"` | Converts the Linux path to a Windows path and opens it with the default browser |
-
-### Notes
----
-
-- The Sherlock section includes false positives. Sites that report a hit for a random control username should be disregarded for every username in that run.
-- The Maigret reports for common name variants can be several MB and slow to open; most of their entries belong to other people.
-- `index.html` is overwritten each time the script runs for that folder.
-
-### Sources
----
-
-- Microsoft Learn - Working across Windows and Linux file systems (`wslpath`, running `explorer.exe` from WSL): https://learn.microsoft.com/windows/wsl/filesystems
-- Maigret - GitHub (HTML reports): https://github.com/soxoj/maigret
-
-### Sources
----
-
-- Sherlock Project - GitHub (`--print-found`, output format): https://github.com/sherlock-project/sherlock
-- Maigret - GitHub (top 500 default, `-a` for all sites, HTML reports): https://github.com/soxoj/maigret
-- holehe - GitHub (status output, `--only-used` in `holehe/core.py`): https://github.com/megadose/holehe
-
-
 ## References
 ---
 
 - Microsoft Learn - How to install Linux on Windows with WSL (`wsl --install`, `--web-download`, `--set-version`, version requirements): https://learn.microsoft.com/windows/wsl/install
 - Microsoft Learn - Advanced settings configuration in WSL (`.wslconfig` NAT default and `networkingMode=mirrored`, 50 percent memory default, `wsl.conf` `[user] default`, 8 second restart rule): https://learn.microsoft.com/windows/wsl/wsl-config
-- Sherlock Project - GitHub (pipx install, broken third-party packages warning, CLI flags): https://github.com/sherlock-project/sherlock
-- Maigret - GitHub (Python 3.10+, 10,000+ sites with top 500 default and `-a`, `--folderoutput`, `--no-color`, `--no-progressbar`): https://github.com/soxoj/maigret
-- holehe - GitHub (password reset method, `--no-color`, `--no-clear`, `--csv` in `holehe/core.py`): https://github.com/megadose/holehe
+- Sherlock Project - GitHub (pipx install, broken third-party packages warning, CLI flags, `--print-found` output format): https://github.com/sherlock-project/sherlock
+- Maigret - GitHub (Python 3.10+, 10,000+ sites with top 500 default and `-a`, `--folderoutput`, `--no-color`, `--no-progressbar`, HTML reports): https://github.com/soxoj/maigret
+- holehe - GitHub (password reset method, status output, `--no-color`, `--no-clear`, `--csv`, `--only-used` in `holehe/core.py`): https://github.com/megadose/holehe
