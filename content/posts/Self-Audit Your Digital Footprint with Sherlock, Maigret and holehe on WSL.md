@@ -787,6 +787,106 @@ The guide was saved somewhere else or under a different name, such as `self-audi
 | End-of-run `[+]` count summary | Quick view of where to look first |
 | `-h` exits 0, missing option value reported | Clearer usage errors |
 
+## Analysing Self-Audit Results
+---
+
+How to read and act on the output of a self-audit run (Sherlock, Maigret and holehe run through the `self-audit` wrapper). Each run writes to a timestamped folder under `~/self-audit/`, with one subfolder per tool. Run these commands in WSL as your normal user, not root.
+
+Placeholders: `<handle>` is a username you checked, `<email-prefix>` is the part of your email address before the @, and `you@example.com` is one of your email addresses.
+
+### Reading the Output
+---
+
+Sherlock and Maigret print found sites only. holehe prints every site it checked, each with a status marker:
+
+| Marker | Tool | Meaning |
+|--------|------|---------|
+| `[+]` | All three | Account found (Sherlock, Maigret) or email registered (holehe) |
+| `[-]` | holehe | Email not registered on this site |
+| `[x]` | holehe | Rate-limited or blocked; result unknown, check manually |
+
+To have holehe print only `[+]` sites, add `--only-used` to its line in the script. This also hides `[x]` results, so filtering the full log (below) is usually the better option.
+
+### False Positives and the Control Username
+---
+
+Some sites return a valid-looking page for any username, so Sherlock and Maigret report a hit regardless of whether the account exists. A hit on a profile-less URL (for example a bare `https://discord.com`) is also not evidence of an account. This is inferred from observed results, not documented tool behaviour.
+
+To identify these sites, include a random control username that nobody will have registered, such as `zq8x7k2m1p`, in `-u`. Any site that reports a hit for the control username is a false positive for every username in that run.
+
+Expect large hit counts for common name variants (`firstnamelastname`, `flastname`). Most of those accounts belong to other people. Distinctive handles and email results are the reliable signals.
+
+### Analysing a Run
+---
+
+Work through these in order. Each block can be pasted on its own.
+
+**1. Point a variable at the latest run**
+
+```bash
+RUN=$(ls -d ~/self-audit/*/ | tail -1)
+echo "$RUN"
+ls -R "$RUN" | head -40
+```
+
+**2. holehe: sites registered to your email addresses (highest value)**
+
+```bash
+grep -H '^\[+\]' "$RUN"/holehe/*.log
+grep -H '^\[x\]' "$RUN"/holehe/*.log    # rate-limited: check by hand
+```
+
+**3. Sherlock: hits for one username, with false-positive sites removed**
+
+Populate `NOISE` with the sites that hit for the control username.
+
+```bash
+NOISE='SiteA|SiteB|SiteC'
+grep -E '^\[\+\]' "$RUN"/sherlock/console.log \
+  | grep '<handle>' | grep -Ev "$NOISE"
+```
+
+**4. Maigret: console summary and HTML report**
+
+```bash
+tail -20 "$RUN"/maigret/<handle>_console.log
+ls "$RUN"/maigret/*.html
+explorer.exe "$(wslpath -w "$(ls "$RUN"/maigret/*<handle>*.html | head -1)")"
+```
+
+The HTML report lists each site found plus any public profile details Maigret extracted (name, bio, location, linked accounts).
+
+**5. Hit counts for every log**
+
+```bash
+for f in "$RUN"/*/*.log; do printf '%-60s %s\n' "${f#$RUN}" "$(grep -c '^\[+\]' "$f")"; done
+```
+
+**6. Full re-run of distinctive inputs with a control username**
+
+```bash
+self-audit -u "<handle>,<email-prefix>,zq8x7k2m1p" \
+  -e "you@example.com,old@example.com" -A
+```
+
+### Acting on the Results
+---
+
+| Result | Action |
+|--------|--------|
+| Account is yours and in use | Review its public profile fields; remove address, phone, employer or photos you do not want public; enable MFA |
+| Account is yours but unused | Delete or close it through the site's account settings |
+| Account is not yours | No action; it is another person using the same name |
+| `[x]` in holehe | Check the site manually with that email address |
+
+### Sources
+---
+
+- Sherlock Project - GitHub (`--print-found`, output format): https://github.com/sherlock-project/sherlock
+- Maigret - GitHub (top 500 default, `-a` for all sites, HTML reports): https://github.com/soxoj/maigret
+- holehe - GitHub (status output, `--only-used` in `holehe/core.py`): https://github.com/megadose/holehe
+
+
 ## References
 ---
 
