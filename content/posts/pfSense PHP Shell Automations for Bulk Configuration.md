@@ -19,6 +19,8 @@ Reusable PHP shell (`pfSsh.php`) scripts for bulk configuration of pfSense. Ever
 
 Each script follows the same pattern: read or change values in the configuration tree, call `write_config()` to save (this also creates a config history entry), then apply the change to the running system where needed.
 
+Setting up Netgate devices by hand can be tedious. To make it easier, I looked into the automation options that are available and found some useful methods. This guide covers a simple approach that makes creating VLANs and aliases much quicker. 
+
 ## Placeholders
 ---
 
