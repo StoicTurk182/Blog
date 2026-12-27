@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Copies the Obsidian vault from OneDrive to Andrew J IT Labs.
+    Copies the Blog from source to NAS.
 .DESCRIPTION
     Uses Robocopy to mirror all files and folders from
     C:\Users\Administrator\OneDrive\Obsidian to the Andrew J IT Labs destination.
@@ -18,8 +18,8 @@
 # ============================================================================
 # CONFIG
 # ============================================================================
-$Source      = "C:\Users\%USERNAME%\Documents\my-blog\myblog"
-$Destination = "C:\Users\Administrator\Andrew J IT Labs\PROJECTS 2026 - Documents\PROJECTS\Andrew J IT Labs - Andrew J IT Labs\WEB_DEV\myblog"
+$Source      = "C:\Users\Administrator\Dev\Blog"
+$Destination = "Z:\Andrew Jones\BLOG_Active_Backup"
 $LogFile     = "$Destination\CopyLog_$(Get-Date -Format 'yyyy-MM-dd_HH-mm-ss').txt"
 
 # ============================================================================
