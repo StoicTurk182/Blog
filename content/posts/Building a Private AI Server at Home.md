@@ -9,7 +9,7 @@ readingTime: true
 toc: true
 author: "Andrew Jones"
 authorBio: "Systems administration and IT infrastructure"
-featuredImage: "/images/posts/output_ascii_final.png"
+featuredImage: ""
 socialShare: true
 ---
 

@@ -15,7 +15,7 @@ socialShare: false
 ## Overview
 ---
 
-Reusable PHP shell (`pfSsh.php`) scripts for bulk configuration of pfSense. Every script below was run successfully on pfSense Plus 26.03.1 on a Netgate 4200.
+Reusable PHP shell (`pfSsh.php`) scripts for bulk configuration of pfSense. Every script below except Script 7 was run successfully on pfSense Plus 26.03.1 on a Netgate 4200. Script 7 was rewritten on 31 December 2026 to fix how it handles DHCP. The new version has so far been tested with stubbed pfSense functions only, so run its preview first. The DHCP restart line in Script 5 was added on the same date and has not been run on hardware yet.
 
 Each script follows the same pattern: read or change values in the configuration tree, call `write_config()` to save (this also creates a config history entry), then apply the change to the running system where needed.
 
@@ -67,6 +67,7 @@ Paste the script at the `pfSense shell:` prompt, then type `exec;` on its own li
 2. Paste in a console-safe way: plain ASCII, single quotes, no smart quotes or tabs from word processors. Keep naming consistent (`<PREFIX>_<NET>`) so later scripts that match on names keep working.
 3. Run the matching verify step and check the GUI before moving to the next script.
 4. End each script with `exec;`.
+5. If you have typed anything else at the prompt first, such as `clear`, enter `reset` on its own line before pasting. The PHP shell adds stray text to the code it will run, which breaks the script.
 
 ### Config API Functions Used
 ---
@@ -78,6 +79,7 @@ Paste the script at the `pfSense shell:` prompt, then type `exec;` on its own li
 | `write_config('description')` | Save config.xml and add a Config History entry |
 | `interface_configure('optN')` | Apply interface settings to the running system |
 | `interface_vlan_configure($vlan)` | Create the VLAN pseudo-interface in the OS |
+| `services_dhcpd_configure()` | Rebuild the DHCP configuration and restart the DHCP server (ISC or Kea) |
 | `filter_configure()` | Reload the firewall ruleset and aliases |
 
 `config_get_path()` and `config_set_path()` exist in pfSense CE 2.7.0 and later and pfSense Plus 23.01 and later. On older releases the same paths must be edited through the global `$config` array instead.
@@ -245,16 +247,18 @@ foreach ($aliases as $i => $a) {
 config_set_path('aliases/alias', $aliases);
 write_config("Re-address {$if} {$old} to {$new}");
 interface_configure($if);
+services_dhcpd_configure();
 filter_configure();
 exec;
 ```
 
 Verify:
 - Interfaces > (network) shows the new address.
-- Services > DHCP Server > (network) shows the new range. Static mappings and DNS servers handed out by DHCP must be checked by hand.
+- Services > DHCP Server > (network) shows the new range, and a client on that network gets a new lease from it. Static mappings and DNS servers handed out by DHCP must be checked by hand.
 - `pfctl -t RFC1918_STAFF -T show` no longer lists the old subnet.
 
 Notes:
+- `services_dhcpd_configure()` restarts the DHCP server so that it uses the new address and range. `interface_configure($if)` on its own does not do this. DHCP stops briefly on every network while it restarts.
 - Matching on `"{$old}/"` (with the slash) avoids partial matches such as `10.X.2.0` inside `10.X.20.0`.
 - DHCP static mappings, gateway overrides, DNS host overrides and any rules that use literal addresses are not changed by this script.
 - If you are connected through the network being changed, you will lose the session; run it from the console or another network.
@@ -300,70 +304,493 @@ Notes:
 ## Script 7: Move the VLAN Trunk to a New Parent
 ---
 
-Purpose: move every VLAN from one parent NIC to another (for example copper to SFP+) without deleting and recreating interfaces or rules. It mirrors each VLAN on the new parent, then repoints each assigned interface from `<OLD_PARENT>.<tag>` to `<NEW_PARENT>.<tag>`.
+Purpose: move a VLAN trunk from one parent NIC to another (for example copper to SFP+) without deleting and recreating interfaces or rules. It moves the untagged parent interface, if one is assigned, and every assigned VLAN interface from `<OLD_PARENT>.<tag>` to `<NEW_PARENT>.<tag>`.
+
+### What Changed in This Version
+---
+
+The script first published here had three gaps:
+
+- It did not restart DHCP. DHCP servers bind to real interface names such as `igc1.20`, so DHCP could stay on the old port after the move.
+- It did not take the old interfaces down first, so the old VLANs could keep their addresses until a reboot.
+- It moved VLAN interfaces only, and left an untagged interface (often LAN or management) on the old port.
+
+The order also matters. Kea refuses its whole configuration if one listed interface is missing, and logs an error like this:
+
+```text
+DHCP4_INIT_FAIL ... Failed to select interface: interface '<NEW_PARENT>.30' doesn't exist in the system
+```
+
+In the pfSense CE source, `interface_configure($name, true)` also reloads the DNS Resolver, which restarts DHCP. A script that calls it while VLANs are still being created can therefore leave DHCP off on every network. This version creates every VLAN first, calls `interface_configure()` with `false`, and starts DHCP once at the end.
+
+### Settings
+---
+
+| Setting | Purpose |
+|---------|---------|
+| `$target` | New trunk NIC, `<NEW_PARENT>`. It must not be assigned or in use |
+| `$apply` | `false` = preview only, `true` = make the change |
+| `$source` | Current trunk NIC, `<OLD_PARENT>`. Leave blank to auto-detect if all assigned VLANs are on one port |
+| `$ha_force` | CARP pairs only. `true` allows apply while this node is CARP MASTER |
+| `$need_link` | `true` = refuse to apply unless the new port has link. Set to `false` if you have only one cable |
+
+### The Script
+---
 
 ```php
-$old = '<OLD_PARENT>';
-$new = '<NEW_PARENT>';
+// =====================================================================
+// Script 7: move a VLAN trunk to a new parent NIC (or LAGG)
+// Moves the assigned untagged parent interface (if any) and every assigned
+// VLAN interface on it. Rules, DHCP, gateways and aliases follow because
+// they are bound to the logical names (lan, optN), not the NIC.
+//
+// Paste the whole block at the "pfSense shell:" prompt.
+//   1. $apply = false: preview the plan. Nothing is changed.
+//   2. Cable the new port, set $apply = true, paste again: make the change.
+//
+// Every VLAN is created on the target BEFORE any interface is pointed at
+// it, and DHCP is started once, last, then checked.
+//
+// CARP pairs: run on each node separately, BACKUP node first. Apply is
+// refused while this node is CARP MASTER, unless $ha_force = true.
+//
+// Needs pfSense CE 2.7+ or Plus 23.01+. Run from the console or an
+// out-of-band path: every interface on the trunk drops during the move.
+//
+// If you edit it: no line may start with "!" or "=", and no line's first
+// word may be a pfSsh keyword (exit, exec, reset, record, run, stop, help,
+// playback, multiline, quit) apart from the final line. Plain ASCII only.
+// =====================================================================
+$target = '<NEW_PARENT>';       // new trunk NIC or LAGG, e.g. igc1, ix1, em2, vtnet1, lagg0
+$apply  = false;    // false = preview only, true = make the change
+$source = '<OLD_PARENT>';       // blank = auto-detect. Set by hand if VLANs are assigned on two ports
+$ha_force = false;  // HA only: true = allow apply while this node is CARP MASTER
+$need_link = true;  // true = refuse to apply unless the target port has link
 
-// Part A: mirror VLANs on the new parent
-$vlans = config_get_path('vlans/vlan', []);
-$have  = array_column($vlans, 'vlanif');
-foreach ($vlans as $v) {
-    if ($v['if'] != $old) { continue; }
-    $n = $v;
-    $n['if']     = $new;
-    $n['vlanif'] = "{$new}.{$v['tag']}";
-    if (in_array($n['vlanif'], $have)) { echo "skip {$n['vlanif']}: exists\n"; continue; }
-    $n['descr']  = str_replace($old, $new, $v['descr']);
-    $vlans[] = $n;
-    interface_vlan_configure($n);
-    echo "created {$n['vlanif']}\n";
-}
-config_set_path('vlans/vlan', $vlans);
-
-// Part B: repoint assigned interfaces
-foreach (config_get_path('interfaces', []) as $name => $ifc) {
-    if (strpos($ifc['if'], "{$old}.") === 0) {
-        $to = $new . substr($ifc['if'], strlen($old));
-        config_set_path("interfaces/{$name}/if", $to);
-        echo "{$name}: {$ifc['if']} => {$to}\n";
+do {
+    // 0. Release check: every pfSense function used below must exist
+    $need = ['config_get_path', 'config_set_path', 'config_del_path', 'config_path_enabled',
+             'write_config', 'does_interface_exist', 'interface_bring_down', 'interface_configure',
+             'interface_vlan_configure', 'services_dhcpd_configure', 'filter_configure'];
+    $missing = array_filter($need, function ($f) { return function_exists($f) == false; });
+    if (count($missing) > 0) {
+        echo "ABORT: missing pfSense functions: " . implode(', ', $missing) . "\n";
+        echo "       Needs pfSense CE 2.7+ or Plus 23.01+.\n";
+        break;
     }
-}
-write_config("Move VLAN trunk {$old} to {$new}");
-foreach (config_get_path('interfaces', []) as $name => $ifc) {
-    if (strpos($ifc['if'], "{$new}.") === 0) { interface_configure($name); }
-}
-filter_configure();
+    $cfg = function ($path) { $v = config_get_path($path, []); return is_array($v) ? $v : []; };
+    $ifaces = $cfg('interfaces');
+    $vlans  = $cfg('vlans/vlan');
+    $laggs  = $cfg('laggs/lagg');
+    $qinqs  = $cfg('qinqs/qinqentry');
+    $ppps   = $cfg('ppps/ppp');
+    $gwifs  = array_column($cfg('gateways/gateway_item'), 'interface');
+    $vips   = $cfg('virtualip/vip');
+    $vlanifs = array_column($vlans, 'vlanif');
+    $real = [];
+    foreach ($ifaces as $name => $ifc) { $real[$name] = $ifc['if'] ?? ''; }
+
+    // 1. Map every NIC that something already uses, and list the unused ones
+    $inuse = [];
+    foreach ($real as $name => $r) {
+        if ($r != '') { $inuse[explode('.', $r)[0]][] = "assigned as {$name} ({$r})"; }
+    }
+    foreach ($laggs as $l) {
+        foreach (explode(',', $l['members'] ?? '') as $m) {
+            if ($m != '') { $inuse[$m][] = "member of " . ($l['laggif'] ?? 'a LAGG'); }
+        }
+    }
+    foreach ($ppps as $p) {
+        foreach (explode(',', $p['ports'] ?? '') as $m) {
+            if ($m != '') { $inuse[explode('.', $m)[0]][] = "PPP port of " . ($p['if'] ?? 'a PPP link'); }
+        }
+    }
+    foreach ($qinqs as $q) {
+        if (($q['if'] ?? '') != '') { $inuse[$q['if']][] = "QinQ parent of " . ($q['vlanif'] ?? '?'); }
+    }
+    $virtual = '/^(lo|pflog|pfsync|enc|gif|gre|bridge|ovpn[cs]?|tun|tap|wg|ipsec|ppp|pppoe|pptp|l2tp|ng|stf|wlan|vti)\d+$/';
+    $free = [];
+    foreach (preg_split('/\s+/', trim((string) shell_exec('/sbin/ifconfig -l'))) as $n) {
+        if ($n == '' || strpos($n, '.') !== false || preg_match($virtual, $n)) { continue; }
+        if (isset($inuse[$n]) == false) { $free[] = $n; }
+    }
+    $hint = "Unused NICs (advisory): " . (count($free) > 0 ? implode(', ', $free) : 'none found') . "\n";
+
+    // Read-only helpers for the link and DHCP checks
+    $ifc_out = function ($i) { return (string) shell_exec('/sbin/ifconfig ' . escapeshellarg($i) . ' 2>/dev/null'); };
+    $haslink = function ($i) use ($ifc_out) {
+        $o = $ifc_out($i);
+        if ($o == '') { return false; }
+        return strpos($o, 'status:') === false || preg_match('/status: (active|associated)/', $o) == 1;
+    };
+    $dhcpproblems = function () use ($cfg) {
+        $want = [];        // real interface => static IPv4 address, for every interface with DHCP on
+        $now = $cfg('interfaces');
+        foreach ($cfg('dhcpd') as $name => $d) {
+            if (is_array($d) == false || isset($d['enable']) == false || isset($now[$name]['enable']) == false) { continue; }
+            $ip = $now[$name]['ipaddr'] ?? '';
+            if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) { $want[$now[$name]['if']] = $ip; }
+        }
+        if (count($want) == 0) { return null; }
+        $bad = [];
+        $kea = function_exists('dhcp_get_backend') && dhcp_get_backend() == 'kea';
+        $proc = $kea ? 'kea-dhcp4' : 'dhcpd';
+        $ps = (string) shell_exec('/bin/ps -axww -o pid= -o command= 2>/dev/null');
+        $procs = preg_grep('#^\s*\d+\s+\S*/' . $proc . '(\s|$)#', explode("\n", $ps));
+        if (count($procs) != 1) { $bad[] = count($procs) . " {$proc} processes running, expected 1"; }
+        if ($kea) {
+            $j = json_decode((string) @file_get_contents('/usr/local/etc/kea/kea-dhcp4.conf'), true);
+            $have = $j['Dhcp4']['interfaces-config']['interfaces'] ?? [];
+            $sock = (string) shell_exec('/usr/bin/sockstat -4 -l -P udp -p 67 2>/dev/null');
+            foreach ($want as $i => $ip) {
+                if (in_array($i, $have, true) == false) { $bad[] = "{$i} is missing from the Kea config"; }
+                if (preg_match('/kea-dhcp4.*\s' . preg_quote($ip, '/') . ':67\s/', $sock) != 1) { $bad[] = "Kea is not listening on {$i} ({$ip})"; }
+            }
+            foreach (array_diff($have, array_keys($want)) as $i) { $bad[] = "Kea config still lists {$i}"; }
+        } else {
+            $args = preg_split('/\s+/', implode(' ', $procs));
+            foreach ($want as $i => $ip) {
+                if (in_array($i, $args, true) == false) { $bad[] = "dhcpd was not started on {$i}"; }
+            }
+        }
+        return $bad;
+    };
+    $dhcpwait = function ($secs) use ($dhcpproblems) {
+        $good = 0;         // must stay clean for 5 checks in a row, one second apart
+        for ($t = 0; ; $t++) {
+            $b = $dhcpproblems();
+            if ($b === null) { return null; }
+            $good = count($b) == 0 ? $good + 1 : 0;
+            if ($good >= 5) { return []; }
+            if ($t >= $secs && $good == 0) { return $b; }
+            sleep(1);
+        }
+    };
+    $keafails = function () { return (int) trim((string) shell_exec('/usr/bin/grep -c DHCP4_INIT_FAIL /var/log/dhcpd.log 2>/dev/null')); };
+
+    // 2. Work out the current trunk NIC from the assigned VLAN interfaces
+    if ($source == '') {
+        $parents = [];
+        foreach ($vlans as $v) {
+            if (in_array($v['vlanif'] ?? '', $real, true)) { $parents[$v['if']] = true; }
+        }
+        if (count($parents) != 1) {
+            $list = count($parents) > 0 ? ' (' . implode(', ', array_keys($parents)) . ')' : '';
+            echo "ABORT: assigned VLANs found on " . count($parents) . " parent NIC(s){$list}. Set \$source by hand.\n";
+            break;
+        }
+        $source = array_keys($parents)[0];
+    }
+    echo "Current trunk NIC : {$source}\n";
+    echo "Target trunk NIC  : " . ($target == '' ? '(not set)' : $target) . "\n";
+
+    // 3. Safety checks on the target
+    if ($target == '') { echo "ABORT: set \$target to the new trunk NIC.\n" . $hint; break; }
+    if (strpos($target, '.') !== false) { echo "ABORT: target must be a NIC or LAGG, not a VLAN.\n"; break; }
+    if ($target == $source) { echo "ABORT: {$target} is already the trunk NIC.\n"; break; }
+    if (does_interface_exist($target) == false) { echo "ABORT: {$target} does not exist on this box.\n" . $hint; break; }
+    if (isset($inuse[$target])) {
+        echo "ABORT: {$target} is in use: " . implode('; ', array_unique($inuse[$target])) . "\n" . $hint;
+        break;
+    }
+
+    // 4. Config on the trunk NIC that this script does not move
+    $stop = '';
+    foreach ($ppps as $p) {
+        foreach (explode(',', $p['ports'] ?? '') as $m) {
+            if ($m == $source || strpos($m, "{$source}.") === 0) { $stop .= "  PPP link " . ($p['if'] ?? '?') . " uses port {$m}\n"; }
+        }
+    }
+    foreach ($qinqs as $q) {
+        if (($q['if'] ?? '') == $source) { $stop .= "  QinQ " . ($q['vlanif'] ?? '?') . " is on {$source}\n"; }
+    }
+    if ($stop != '') { echo "ABORT: {$source} carries config this script does not move:\n{$stop}Move or remove it by hand first.\n"; break; }
+
+    // 5. Build the plan
+    $move = [];        // logical name => new real interface
+    foreach ($real as $name => $r) {
+        if ($r == $source) { $move[$name] = $target; }
+        elseif (strpos($r, "{$source}.") === 0) { $move[$name] = $target . substr($r, strlen($source)); }
+    }
+    if (count($move) == 0) { echo "ABORT: nothing is assigned on {$source}.\n"; break; }
+    $create = [];
+    foreach ($vlans as $v) {
+        if (($v['if'] ?? '') != $source) { continue; }
+        $nv = "{$target}.{$v['tag']}";
+        if (in_array($nv, $vlanifs, true)) { continue; }      // already exists on the target: reuse it
+        $n = $v;                                                // keeps tag, pcp and any other fields
+        $n['if']     = $target;
+        $n['vlanif'] = $nv;
+        $n['descr']  = str_replace($source, $target, $v['descr'] ?? '');
+        $create[] = $n;
+    }
+    $newifs = array_merge($vlanifs, array_column($create, 'vlanif'));
+    $gap = false;
+    foreach ($move as $name => $to) {
+        if ($to != $target && in_array($to, $newifs, true) == false) {
+            echo "ABORT: {$name} needs {$to} but no matching VLAN exists on {$source}.\n";
+            $gap = true;
+        }
+    }
+    if ($gap) { break; }
+
+    // 6. Print the plan, with notes on anything NIC specific
+    $routing = false;
+    echo "\nInterfaces to repoint:\n";
+    foreach ($move as $name => $to) {
+        $d = $ifaces[$name]['descr'] ?? '';
+        echo sprintf("  %-7s %-14s %-14s => %s\n", $name, $d, $real[$name], $to);
+        foreach (['media', 'mediaopt'] as $k) {
+            if (($ifaces[$name][$k] ?? '') != '') { echo "          note: {$k}='{$ifaces[$name][$k]}' is NIC specific and will be cleared\n"; }
+        }
+        $mtu = (int) ($ifaces[$name]['mtu'] ?? 0);
+        if ($mtu > 1500) { echo "          note: MTU {$mtu} is kept; check {$target} supports it\n"; }
+        if (in_array($name, $gwifs, true)) { $routing = true; echo "          note: has a gateway; routing and gateway monitoring will be reloaded\n"; }
+        $nv = count(array_filter($vips, function ($x) use ($name) { return ($x['interface'] ?? '') == $name; }));
+        if ($nv > 0) { echo "          note: {$nv} virtual IP(s) (CARP/alias); re-added on the new NIC by interface_configure, check them after apply\n"; }
+    }
+    echo "\nVLANs to create on {$target}:\n";
+    if (count($create) == 0) { echo "  none (all already present)\n"; }
+    foreach ($create as $n) { echo "  {$n['vlanif']}  tag {$n['tag']}  '{$n['descr']}'\n"; }
+    echo "\nVLANs on {$source} are kept, unassigned, for rollback.\n";
+
+    // 6b. High availability: CARP state, maintenance mode and pfsync
+    $carp = array_values(array_filter($vips, function ($x) { return ($x['mode'] ?? '') == 'carp'; }));
+    $hasync = $cfg('hasync');
+    $syncif = $hasync['pfsyncinterface'] ?? '';
+    $syncon = isset($hasync['pfsyncenabled']) && $syncif != '';
+    $syncmoves = $syncon && isset($move[$syncif]);
+    $maint = false;
+    $hablock = '';
+    $carpstate = function ($c) {
+        $st = function_exists('get_carp_interface_status') ? get_carp_interface_status('_vip' . ($c['uniqid'] ?? '')) : '';
+        return $st == '' ? 'unknown' : $st;
+    };
+    if (count($carp) > 0) {
+        $maint = config_path_enabled('', 'virtualip_carp_maintenancemode');
+        echo "\nHigh availability (CARP) detected on this node:\n";
+        echo "  Maintenance mode : " . ($maint ? 'ON (peer should be MASTER)' : 'off') . "\n";
+        $masters = [];
+        foreach ($carp as $c) {
+            $ci = $c['interface'] ?? '?';
+            $st = $carpstate($c);
+            if ($st == 'MASTER') { $masters[] = "{$ci} vhid " . ($c['vhid'] ?? '?'); }
+            echo sprintf("  VIP %-18s on %-7s vhid %-3s %-8s%s\n", $c['subnet'] ?? '?', $ci, $c['vhid'] ?? '?', $st,
+                         isset($move[$ci]) ? ' (moves)' : '');
+        }
+        if ($syncon) {
+            echo "  pfsync interface : {$syncif} " . ($syncmoves ? "(moves; pfsync will be re-pointed after apply)" : "(not on this trunk, unchanged)") . "\n";
+        } else {
+            echo "  pfsync           : not enabled on this node\n";
+        }
+        echo "  Config sync does not copy interfaces or VLANs: migrate the peer separately.\n";
+        if (function_exists('get_carp_interface_status') == false) {
+            $hablock = "cannot read CARP state (get_carp_interface_status missing)";
+        } elseif (count($masters) > 0) {
+            $hablock = "this node is CARP MASTER for " . implode(', ', $masters);
+        }
+        if ($hablock != '') {
+            echo "  WARNING: {$hablock}.\n";
+            echo "           Migrate the BACKUP node first. Then on this node enter Persistent CARP\n";
+            echo "           Maintenance Mode (Status > CARP), wait for BACKUP, and paste again.\n";
+            echo "           To apply anyway (traffic will drop until failover), set \$ha_force = true.\n";
+        }
+    }
+
+    // 6c. Link on the target (an unassigned port can read as down until apply brings it up)
+    $linknow = $haslink($target);
+    echo "\nLink on {$target}: " . ($linknow ? "active\n" : "NOT active\n");
+    if ($linknow == false) {
+        echo "  Cable it to a switch port with the same VLANs, then check: ifconfig {$target} up; ifconfig {$target}\n";
+        echo $need_link ? "  Apply will be refused if there is still no link.\n" : "  \$need_link = false: apply will continue without link.\n";
+    }
+
+    if ($apply == false) {
+        echo "\nPREVIEW ONLY. Nothing changed. Set \$apply = true to make the change.\n";
+        if ($hablock != '' && $ha_force == false) { echo "Apply will be refused while the HA WARNING above stands.\n"; }
+        break;
+    }
+    if ($hablock != '' && $ha_force == false) { echo "\nABORT: {$hablock}. Nothing changed. See the HA WARNING above.\n"; break; }
+    if ($hablock != '') { echo "\nHA override: \$ha_force = true, continuing although {$hablock}.\n"; }
+
+    // Link gate: nothing in the config has changed yet
+    if ($need_link) {
+        if (function_exists('interfaces_bring_up')) { interfaces_bring_up($target); }
+        for ($t = 0; $t < 15 && $haslink($target) == false; $t++) { sleep(1); }
+        if ($haslink($target) == false) { echo "\nABORT: no link on {$target} after 15 s. Config not changed.\n"; break; }
+        echo "\nLink on {$target} is active\n";
+    }
+
+    // 7. Apply: backup first
+    $bk = '/root/config-pre-trunk-' . date('Ymd-His') . '.xml';
+    if (copy('/cf/conf/config.xml', $bk) == false) { echo "ABORT: could not write backup {$bk}\n"; break; }
+    echo "\nBackup written: {$bk}\n";
+
+    $failsbefore = $keafails();
+
+    // Create the VLAN devices first, while nothing is assigned to them. The old trunk is
+    // still up and DHCP is still running on it, so a failure here costs nothing.
+    foreach ($create as $n) { interface_vlan_configure($n); echo "created {$n['vlanif']}\n"; }
+    foreach ($vlans as $v) {
+        if (in_array($v['vlanif'] ?? '', $move, true) && does_interface_exist($v['vlanif'], true) == false) {
+            interface_vlan_configure($v);
+            echo "re-created {$v['vlanif']}\n";
+        }
+    }
+    $absent = array_filter($move, function ($to) { return does_interface_exist($to, true) == false; });
+    if (count($absent) > 0) { echo "ABORT: could not create " . implode(', ', $absent) . ". Config not changed, trunk still on {$source}.\n"; break; }
+    if ($need_link) {
+        for ($t = 0; $t < 15 && $haslink($target) == false; $t++) { sleep(1); }
+        if ($haslink($target) == false) { echo "ABORT: {$target} lost link while VLANs were created. Config not changed, trunk still on {$source}.\n"; break; }
+    }
+
+    // Bring the moving interfaces down while the config still names the old NIC (VLANs first, parent last)
+    $order = array_keys($move);
+    usort($order, function ($a, $b) use ($move, $target) { return ($move[$a] == $target) - ($move[$b] == $target); });
+    foreach ($order as $name) { interface_bring_down($name); echo "down {$name}\n"; }
+
+    // Rewrite the config in one save (also creates a Config History entry)
+    foreach ($create as $n) { $vlans[] = $n; }
+    config_set_path('vlans/vlan', $vlans);
+    foreach ($move as $name => $to) {
+        config_set_path("interfaces/{$name}/if", $to);
+        config_del_path("interfaces/{$name}/media");
+        config_del_path("interfaces/{$name}/mediaopt");
+    }
+    write_config("Move trunk {$source} to {$target}");
+
+    // Parent first, then the VLAN interfaces. The second argument is false on purpose: true
+    // also reloads the DNS Resolver, which restarts DHCP every time. Reloads follow below.
+    if (in_array($target, $move, true) == false && function_exists('interfaces_bring_up')) { interfaces_bring_up($target); echo "up {$target} (unassigned parent)\n"; }
+    foreach (array_reverse($order) as $name) { interface_configure($name, false); echo "up {$name} on {$move[$name]}\n"; }
+
+    // Wait until every moved interface is ready, so DHCP does not start too early
+    $notready = [];
+    for ($t = 0; $t <= 20; $t++) {
+        $notready = [];
+        foreach ($move as $name => $to) {
+            if (isset($ifaces[$name]['enable']) == false) { continue; }
+            $o = $ifc_out($to);
+            $ip = $ifaces[$name]['ipaddr'] ?? '';
+            $okip = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ? strpos($o, "inet {$ip} ") !== false : true;
+            $okflag = preg_match('/<([^>]*)>/', $o, $m) == 1 && count(array_intersect(['UP', 'RUNNING'], explode(',', $m[1]))) == 2;
+            if ($okip == false || $okflag == false || ($need_link && $haslink($to) == false)) { $notready[] = $to; }
+        }
+        if (count($notready) == 0) { break; }
+        if ($t < 20) { sleep(1); }
+    }
+    echo count($notready) == 0 ? "Moved interfaces ready after {$t} s\n" : "WARNING: not ready after 20 s: " . implode(', ', $notready) . "\n";
+
+    // Reloads that interface_configure(name, true) would have done, once each, without touching DHCP
+    if (function_exists('system_routing_configure')) {
+        foreach ($order as $name) { system_routing_configure($name); }
+        echo "Routing reloaded\n";
+    }
+    if ($routing && function_exists('setup_gateways_monitor')) { setup_gateways_monitor(); echo "Gateway monitoring restarted\n"; }
+    if (function_exists('send_event')) {
+        send_event('service reload ipsecdns');
+        foreach ($order as $name) { send_event("service reload dyndns {$name}"); }
+    }
+    if (config_path_enabled('unbound') && function_exists('services_unbound_configure')) { services_unbound_configure(false); echo "DNS Resolver restarted\n"; }
+    if (config_path_enabled('dnsmasq') && function_exists('services_dnsmasq_configure')) { services_dnsmasq_configure(false); echo "DNS Forwarder restarted\n"; }
+    filter_configure();
+    echo "Firewall reloaded\n";
+
+    // HA: pfsync syncdev is a real interface name set only at boot, on HA save, or when
+    // a moved interface with a CARP VIP is configured (and that can run before the new
+    // VLAN device exists). Re-point it explicitly once everything is up.
+    if ($syncmoves && function_exists('interfaces_sync_setup')) {
+        echo "Re-pointing pfsync (waits up to 30 s for pfsync to settle)...\n";
+        interfaces_sync_setup();
+        echo "pfsync syncdev now " . get_real_interface($syncif) . "\n";
+    }
+    if (count($carp) > 0) {
+        echo "\nCARP state after the move (INIT for a few seconds, or until the cable moves, is normal):\n";
+        foreach ($carp as $c) {
+            $ci = $c['interface'] ?? '?';
+            if (isset($move[$ci])) { echo sprintf("  %-7s vhid %-3s %s\n", $ci, $c['vhid'] ?? '?', $carpstate($c)); }
+        }
+    }
+
+    // DHCP last and once, now that every interface it will name exists and is up
+    services_dhcpd_configure();
+    echo "\nDHCP started (ISC or Kea, whichever is active)\n";
+
+    // Check that DHCP followed. Evidence is saved before anything is restarted again.
+    $bad = $dhcpwait(10);
+    if ($bad === null) {
+        echo "\nDHCP CHECK: skipped, no interface has the DHCP server on with a static address\n";
+    } elseif (count($bad) == 0) {
+        echo "\nDHCP CHECK: PASS on the first start\n";
+    } else {
+        echo "\nDHCP CHECK: FAILED on the first start:\n  " . implode("\n  ", $bad) . "\n";
+        $ev = '/root/trunk-dhcp-' . date('Ymd-His') . '.txt';
+        $txt = "Trunk {$source} to {$target}\n" . implode("\n", $bad) . "\n\n";
+        foreach (['/sbin/ifconfig', '/bin/ps -axww', '/usr/bin/sockstat -4 -l -P udp', '/usr/bin/tail -n 60 /var/log/dhcpd.log'] as $c) {
+            $txt .= "### {$c}\n" . shell_exec($c . ' 2>&1') . "\n";
+        }
+        $saved = file_put_contents($ev, $txt) !== false;
+        echo $saved ? "  Evidence saved: {$ev}\n" : "  WARNING: could not save evidence to {$ev}\n";
+        echo "  Restarting DHCP once...\n";
+        services_dhcpd_configure();
+        $bad = $dhcpwait(10);
+        echo count($bad) == 0 ? "DHCP CHECK: PASS after a second restart (the first start failed)\n"
+                              : "DHCP CHECK: STILL FAILING:\n  " . implode("\n  ", $bad) . "\n";
+    }
+    $newfails = max(0, $keafails() - $failsbefore);
+    echo "Kea start failures logged during this move: {$newfails} (expected 0)\n";
+    echo "This checks the server only. Prove it with ipconfig /release and /renew on a client in each VLAN.\n";
+    if ($need_link == false) { echo "Applied without a link requirement: restart DHCP and retest once the cable is in.\n"; }
+
+    echo "\nDONE. Move the trunk cable to {$target} now if not already done.\n";
+    echo "Rollback: paste again with \$target = '{$source}' and \$source = '{$target}', or restore {$bk}\n";
+    if (count($carp) > 0) {
+        echo "HA next: check Status > CARP and Status > Filter Reload; then paste on the peer with its own \$target.\n";
+        if ($maint) { echo "HA next: leave Persistent CARP Maintenance Mode on this node once both nodes check out.\n"; }
+    }
+} while (false);
 exec;
 ```
 
+### Running It
+---
+
+1. Connect to the console or an out-of-band port. Everything on the trunk drops during the move.
+2. Cable the new port to a switch port with the same untagged network and tagged VLANs. Keep the new port unassigned and out of any bridge.
+3. Paste with `$apply = false`. Check that the trunk interfaces are listed, and that WAN and anything else on another port are not.
+4. Set `$apply = true`, paste again and wait for `DONE`. Note the backup file name it prints.
+
+Any `ABORT` in the preview means nothing was changed.
+
 Verify:
-- Interfaces > Assignments shows each VLAN interface on `<NEW_PARENT>`.
+- The output shows `DHCP CHECK: PASS on the first start` and `Kea start failures logged during this move: 0`.
+- Interfaces > Assignments shows each interface on `<NEW_PARENT>`.
 - Interfaces > VLANs lists both sets; the old set is now unassigned.
-- Move the switch uplink to the new port and test DHCP and internet from a client on each VLAN.
+- A client on each VLAN gets a new lease. On Windows run `ipconfig /release` then `ipconfig /renew`, because an existing lease proves nothing.
 
 Notes:
-- Rules, DHCP, aliases and descriptions stay attached to `optN`, so nothing else needs editing.
-- Expect a short outage on every VLAN while the interfaces are reconfigured. Run from the console or the untagged MGMT port, not over a VLAN being moved.
+- Rules, DHCP settings, aliases and descriptions stay attached to `lan` and `optN`, so nothing else needs editing.
+- If DHCP did not follow, the script saves the evidence to `/root/trunk-dhcp-<date>-<time>.txt`, restarts DHCP once and says so.
+- To restart Kea by hand, use Status > Services, or run `pfSsh.php playback svc restart kea-dhcp4` in the root shell.
+- If you applied with `$need_link = false`, move the cable, restart DHCP, then test the clients.
 - After the move is proven, delete the old unassigned VLANs in Interfaces > VLANs, or keep them for rollback.
 
 ### Rollback
 ---
 
-Run the same script with the values swapped:
+Run the same script with the values swapped, preview first:
 
 ```php
-$old = '<NEW_PARENT>';
-$new = '<OLD_PARENT>';
+$target = '<OLD_PARENT>';
+$source = '<NEW_PARENT>';
 ```
 
-Part A skips VLANs that already exist on the original parent, and Part B repoints the interfaces back.
+The VLANs still exist on the original parent, so none are created and the interfaces are pointed back. The original port must have link, unless `$need_link = false`. The script also writes a copy of the configuration to `/root/config-pre-trunk-<date>-<time>.xml` before every apply.
 
 ## Script 8: Pre-Stage VLANs Only
 ---
 
-Purpose: create the VLANs on the new parent ahead of time (for example before the SFP modules arrive) without moving any traffic. This is Part A of Script 7 on its own.
+Purpose: create the VLANs on the new parent ahead of time (for example before the SFP modules arrive) without moving any traffic. Script 7 also creates any VLANs that are missing, so this step is optional.
 
 ```php
 $old = '<OLD_PARENT>';
@@ -386,7 +813,7 @@ write_config("Pre-stage VLANs on {$new}");
 exec;
 ```
 
-Verify: Interfaces > VLANs shows the new set on `<NEW_PARENT>`, unassigned. Later, either run Script 7 (Part A will skip them) or swap each interface in the Interfaces > Assignments dropdown by hand.
+Verify: Interfaces > VLANs shows the new set on `<NEW_PARENT>`, unassigned. Later, either run Script 7 (it reuses VLANs that already exist) or swap each interface in the Interfaces > Assignments dropdown by hand. After a swap by hand, restart the DHCP server in Status > Services and check that clients get new leases.
 
 ## Script 9: Supporting Shell Commands
 ---
@@ -450,6 +877,8 @@ Notes:
 | `Call to undefined function config_set_path()` | Release older than CE 2.7 / Plus 23.01 | Upgrade, or use the `$config` array |
 | Syntax errors on paste in the console | Pasted into `tcsh` instead of the PHP shell, or smart quotes | Open option 12 and paste plain ASCII |
 | Nothing happens after paste | `exec;` not entered | Type `exec;` on its own line |
+| Script fails or prints nothing after typing `clear` or other text | Stray text was added to the PHP shell buffer | Enter `reset`, then paste again |
+| No DHCP on any network after a trunk move | Kea failed to start. Look for `DHCP4_INIT_FAIL` in `/var/log/dhcpd.log` | Restart `kea-dhcp4` in Status > Services |
 | Alias saved but rules not matching | Ruleset not reloaded | `filter_configure();` or Status > Filter Reload |
 | Duplicate aliases | Script 3 or 4 run twice | Delete duplicates in Firewall > Aliases |
 | VLAN interface shows no link after trunk move | Switch uplink still on old port, or tags missing on new switch port | Move the cable; check tagged VLANs on the switch port |
@@ -468,4 +897,7 @@ Notes:
 - Netgate - Limiters: https://docs.netgate.com/pfsense/en/latest/trafficshaper/limiters.html
 - pfSense source - config.lib.inc (config_get_path, config_set_path, write_config): https://github.com/pfsense/pfsense/blob/master/src/etc/inc/config.lib.inc
 - pfSense source - interfaces.inc (interface_configure, interface_vlan_configure): https://github.com/pfsense/pfsense/blob/master/src/etc/inc/interfaces.inc
+- pfSense source - services.inc (services_dhcpd_configure, services_unbound_configure): https://github.com/pfsense/pfsense/blob/master/src/etc/inc/services.inc
+- pfSense source - pfSsh.php (command buffer and `reset`): https://github.com/pfsense/pfsense/blob/master/src/usr/local/sbin/pfSsh.php
+- pfSense source - svc playback script: https://github.com/pfsense/pfsense/blob/master/src/etc/phpshellsessions/svc
 - pfSense source - easyrule (usage and syntax): https://github.com/pfsense/pfsense/blob/master/src/usr/local/bin/easyrule
